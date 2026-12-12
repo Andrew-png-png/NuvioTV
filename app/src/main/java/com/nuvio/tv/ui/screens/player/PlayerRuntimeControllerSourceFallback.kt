@@ -6,6 +6,7 @@ import com.nuvio.tv.core.debrid.DirectDebridPlayableResult
 import com.nuvio.tv.core.player.StreamAutoPlaySelector
 import com.nuvio.tv.core.streams.PlaceholderClip
 import com.nuvio.tv.data.local.PlayerSettings
+import com.nuvio.tv.data.local.StreamAutoPlayMode
 import com.nuvio.tv.domain.model.Stream
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -197,7 +198,16 @@ internal fun Stream.sourceFallbackKey(): String =
 internal fun PlayerRuntimeController.checkPlaceholderClip(durationMs: Long, isLive: Boolean) {
     val url = currentStreamUrl
     if (url.isBlank() || url == placeholderCheckedUrl) return
-    if (!PlaceholderClip.isShortClip(durationMs, isLive, streamAutoPlayFallbackActive)) return
+    if (url != placeholderStabilityUrl) {
+        placeholderStabilityUrl = url
+        placeholderStability = PlaceholderClip.Stability()
+    }
+    placeholderStability = PlaceholderClip.nextStability(placeholderStability, durationMs)
+    val easyFallback = streamAutoPlayFallbackActive && streamAutoPlayModeSetting == StreamAutoPlayMode.EASY
+    if (!PlaceholderClip.shouldFallback(
+            placeholderStability, hasRenderedFirstFrame, mpvDurationGrowth.grew, isLive, easyFallback
+        )
+    ) return
     placeholderCheckedUrl = url
     // A real short film also lands here once; fallback then needs a next source and gives up on its own.
     tryFallbackToNextSourceAfterError(

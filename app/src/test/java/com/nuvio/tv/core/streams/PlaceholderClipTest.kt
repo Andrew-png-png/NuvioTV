@@ -18,13 +18,13 @@ class PlaceholderClipTest {
         assertTrue(PlaceholderClip.hasMarker(stream(title = "FILE NOT FOUND")))
         assertTrue(PlaceholderClip.hasMarker(stream(description = "x\nNot Cached\ny")))
         assertTrue(PlaceholderClip.hasMarker(stream(name = "Download failed")))
-        assertTrue(PlaceholderClip.hasMarker(stream(title = "[Error] bad link")))
     }
 
     @Test
     fun markersNeedWholeWords() {
         assertFalse(PlaceholderClip.hasMarker(stream(title = "Terror.2022.1080p")))
         assertFalse(PlaceholderClip.hasMarker(stream(title = "Errors and Omissions")))
+        assertFalse(PlaceholderClip.hasMarker(stream(title = "Error 404 (2021)")))
         assertFalse(PlaceholderClip.hasMarker(stream(name = "Film 1080p CZ dabing")))
         assertFalse(PlaceholderClip.hasMarker(stream()))
     }
@@ -42,5 +42,29 @@ class PlaceholderClipTest {
     fun unknownDurationIsNotPlaceholder() {
         assertFalse(PlaceholderClip.isShortClip(0L, isLive = false, fallbackActive = true))
         assertFalse(PlaceholderClip.isShortClip(-9_223_372_036_854_775_807L, isLive = false, fallbackActive = true))
+    }
+
+    private fun feed(vararg durations: Long): PlaceholderClip.Stability =
+        durations.fold(PlaceholderClip.Stability()) { acc, d -> PlaceholderClip.nextStability(acc, d) }
+
+    private fun decide(s: PlaceholderClip.Stability, frame: Boolean = true, grew: Boolean = false) =
+        PlaceholderClip.shouldFallback(s, frame, grew, isLive = false, easyFallbackActive = true)
+
+    @Test
+    fun transientShortThenLongDoesNotFallBack() {
+        assertFalse(decide(feed(5_000L, 5_000L, 7_200_000L, 7_200_000L)))
+        assertFalse(decide(feed(5_000L, 5_000L)))
+    }
+
+    @Test
+    fun stableShortFallsBack() {
+        assertTrue(decide(feed(5_000L, 5_000L, 5_000L)))
+        assertFalse(decide(feed(5_000L, 5_000L, 5_000L), frame = false))
+        assertFalse(PlaceholderClip.shouldFallback(feed(5_000L, 5_000L, 5_000L), true, false, false, false))
+    }
+
+    @Test
+    fun growthDoesNotFallBack() {
+        assertFalse(decide(feed(5_000L, 5_000L, 5_000L), grew = true))
     }
 }

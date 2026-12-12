@@ -218,6 +218,7 @@ class WatchProgressRepositoryImpl(
     internal var metadataRetryWindowMs = 2_000L
     internal var metadataClock: () -> Long = System::currentTimeMillis
     private var lastHydratedProfileId: Int? = null
+    private var lastWatchlyKey: String? = null
     private val syncJobs = mutableMapOf<Int, Job>()
     private val syncJobsLock = Any()
     private val remoteProgressWriteDeduplicator = RemoteProgressWriteDeduplicator()
@@ -921,7 +922,10 @@ class WatchProgressRepositoryImpl(
         if (progress.isCompleted()) {
             val watchedItem = progress.toWatchedItem()
             watchedItemsPreferences.markAsWatched(watchedItem, profileId = profileId)
-            watchlyRefresh?.request(profileId)
+            if (lastWatchlyKey != progressKey) {
+                lastWatchlyKey = progressKey
+                watchlyRefresh?.request(profileId)
+            }
             if (syncRemote) {
                 mutationStore.queueWatchedUpserts(listOf(watchedItem), profileId)
             }
