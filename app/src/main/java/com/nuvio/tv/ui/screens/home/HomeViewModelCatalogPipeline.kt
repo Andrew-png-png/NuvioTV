@@ -1360,6 +1360,8 @@ internal fun HomeViewModel.mergeRefreshedCatalogRow(
 }
 
 
+private const val HOME_RESUME_REFRESH_MAX_CATALOGS = 12
+
 internal fun HomeViewModel.refreshVisibleCatalogsPipeline(requestedByUser: Boolean = false, forceReplace: Boolean = false) {
     val loadedKeys = synchronized(catalogStateLock) { catalogsMap.keys.toSet() }
     if (loadedKeys.isEmpty()) return
@@ -1377,10 +1379,20 @@ internal fun HomeViewModel.refreshVisibleCatalogsPipeline(requestedByUser: Boole
     }
     if (toRefresh.isEmpty()) return
 
-    Log.d(HomeViewModel.TAG, "Refreshing ${toRefresh.size} home catalogs in place")
+    // The startup load fetches every row, so a plain return to Home must not re-request them all
+    // (that starved detail requests on the same addon host). Explicit refreshes still do.
+    val targets = if (requestedByUser || forceReplace) {
+        toRefresh
+    } else {
+        val order = synchronized(catalogStateLock) { catalogOrder.toList() }
+        takeInHomeOrder(toRefresh, order, HOME_RESUME_REFRESH_MAX_CATALOGS) { (addon, catalog) ->
+            catalogKey(addon.id, catalog.apiType, catalog.id)
+        }
+    }
+    Log.d(HomeViewModel.TAG, "Refreshing ${targets.size}/${toRefresh.size} home catalogs in place")
     val generation = catalogLoadGeneration
-    pendingCatalogLoads += toRefresh.size
-    toRefresh.forEach { (addon, catalog) ->
+    pendingCatalogLoads += targets.size
+    targets.forEach { (addon, catalog) ->
         loadCatalogPipeline(addon, catalog, generation, isRefresh = true, requestedByUser = requestedByUser, forceReplace = forceReplace)
     }
 }

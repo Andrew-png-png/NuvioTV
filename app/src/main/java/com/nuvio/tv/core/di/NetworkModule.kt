@@ -102,6 +102,9 @@ object NetworkModule {
     @Singleton
     fun provideOkHttpClient(@ApplicationContext context: Context): OkHttpClient {
         return OkHttpClient.Builder()
+            // Default is 5 per host; background Home catalog loads share one addon host with detail
+            // requests and queued the user's detail meta fetch for seconds. Total stays at 64.
+            .dispatcher(okhttp3.Dispatcher().apply { maxRequestsPerHost = 12 })
             .dns(IPv4FirstDns())
             .socketFactory(NoDelaySocketFactory)
             // Keep separate from the old trust-all cache. Cached responses bypass a new TLS handshake.

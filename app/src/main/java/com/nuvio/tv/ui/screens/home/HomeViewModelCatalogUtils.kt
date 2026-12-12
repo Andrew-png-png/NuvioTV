@@ -10,6 +10,17 @@ import com.nuvio.tv.domain.model.MetaPreview
 import com.nuvio.tv.domain.model.stableKey
 import kotlinx.coroutines.Job
 
+/**
+ * Returns at most [limit] items, in Home row order ([order] lists the row keys top to bottom;
+ * unknown keys go last). Used so a refresh on return to Home covers the rows near the top
+ * instead of re-requesting every catalog the startup load fetched.
+ */
+internal fun <T> takeInHomeOrder(items: List<T>, order: List<String>, limit: Int, keyOf: (T) -> String): List<T> {
+    if (items.size <= limit) return items
+    val rank = order.withIndex().associate { (index, key) -> key to index }
+    return items.sortedBy { rank[keyOf(it)] ?: Int.MAX_VALUE }.take(limit)
+}
+
 internal fun HomeViewModel.catalogKey(addonId: String, type: String, catalogId: String): String {
     return catalogRowLegacyKey(addonId, type, catalogId)
 }
