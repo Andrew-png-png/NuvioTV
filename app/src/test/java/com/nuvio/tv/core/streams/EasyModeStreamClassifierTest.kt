@@ -145,4 +145,10 @@ class EasyModeStreamClassifierTest {
         assertEquals(1, EasyModeStreamClassifier.tier(stream("Webshare", title = "Film CZ dabing 2160p", description = "19.58 GB", videoSize = 10 * gb)))
         assertEquals(7, EasyModeStreamClassifier.tier(stream("Webshare", title = "Film CZ dabing 2160p", description = "2 GB", videoSize = 16 * gb)))
     }
+
+    @Test
+    fun thousandsSeparatorIsNotADecimal() {
+        assertEquals(1500L * 1024 * 1024, EasyModeStreamClassifier.facts(stream("Webshare", description = "1,500 MB")).sizeBytes)
+        assertEquals((19.58 * gb).toLong(), EasyModeStreamClassifier.facts(stream("Webshare", description = "19,58 GB")).sizeBytes)
+    }
 }

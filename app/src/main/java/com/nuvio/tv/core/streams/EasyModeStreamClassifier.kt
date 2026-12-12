@@ -11,7 +11,9 @@ object EasyModeStreamClassifier {
         val hasCzSkSubs: Boolean,
         val resolution: Int,
         val sizeBytes: Long? = null
-    )
+    ) {
+        val oversize get() = sizeBytes != null && sizeBytes > MAX_SIZE_BYTES
+    }
 
     private val LANG = setOf("cz", "sk", "cs")
     private val DUB = setOf("dabing", "dab", "dub")
@@ -21,9 +23,10 @@ object EasyModeStreamClassifier {
     private val WHITESPACE = Regex("\\s+")
     // Resolution only; needs a p/i suffix or 4k/uhd so sizes like "1080 MB" are not read as resolution.
     private val RESOLUTION = Regex("(?<![0-9])(?:(2160|1440|1080|720|576|480|360)[pi]|(4k|uhd))(?![0-9a-z])", RegexOption.IGNORE_CASE)
-    private val SIZE = Regex("(?<![0-9.,])([0-9]+(?:[.,][0-9]+)?)\\s*(TB|GB|MB)(?![a-z])", RegexOption.IGNORE_CASE)
+    private val SIZE = Regex("(?<![0-9.,])([0-9]+(?:[.,][0-9]+)*)\\s*(TB|GB|MB)(?![a-z])", RegexOption.IGNORE_CASE)
     /** Sources over this size drop to the last tier. */
     const val MAX_SIZE_BYTES = 15L * 1024 * 1024 * 1024
+    private val THOUSANDS = Regex("[0-9]{1,3}(,[0-9]{3})+")
     private val FLAGS = listOf("🇨🇿", "🇸🇰")
 
     fun facts(stream: Stream): Facts {
@@ -62,7 +65,7 @@ object EasyModeStreamClassifier {
         val addon = stream.addonName.lowercase()
         // The addon's size hint beats the text; no size at all means no cap.
         val size = stream.behaviorHints?.videoSize?.takeIf { it > 0 } ?: SIZE.find(text)?.let { m ->
-            val n = m.groupValues[1].replace(',', '.').toDoubleOrNull() ?: return@let null
+            val n = m.groupValues[1].let { if (THOUSANDS.matches(it)) it.replace(",", "") else it.replace(',', '.') }.toDoubleOrNull() ?: return@let null
             val unit = when (m.groupValues[2].uppercase()) { "TB" -> 1L shl 40; "GB" -> 1L shl 30; else -> 1L shl 20 }
             (n * unit).toLong()
         }
@@ -74,7 +77,7 @@ object EasyModeStreamClassifier {
     fun tier(f: Facts): Int {
         val good = f.resolution >= 1080
         return when {
-            f.sizeBytes != null && f.sizeBytes > MAX_SIZE_BYTES -> 7
+            f.oversize -> 7
             good && f.isWebshare && f.hasCzSkAudio -> 1
             good && f.isAioStreams && f.hasCzSkAudio -> 2
             good && f.isAioStreams && f.hasCzSkSubs -> 3

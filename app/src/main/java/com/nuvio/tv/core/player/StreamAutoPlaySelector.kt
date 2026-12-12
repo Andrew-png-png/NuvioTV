@@ -174,8 +174,10 @@ object StreamAutoPlaySelector {
             StreamAutoPlayMode.MANUAL -> null
             StreamAutoPlayMode.FIRST_STREAM -> candidateStreams.firstOrNull { isPlayable(it) }
             StreamAutoPlayMode.EASY -> candidateStreams.withIndex()
-                .map { val f = EasyModeStreamClassifier.facts(it.value); Triple(it, EasyModeStreamClassifier.tier(f), f.resolution) }
-                .sortedWith(compareBy({ it.second }, { -easyResolutionRank(it.third, preferHd1080) }, { it.first.index }))
+                .map { it to EasyModeStreamClassifier.facts(it.value) }
+                // Oversize sources sort after every other source of their tier, whatever their resolution.
+                .sortedWith(compareBy({ EasyModeStreamClassifier.tier(it.second) }, { it.second.oversize },
+                    { -easyResolutionRank(it.second.resolution, preferHd1080) }, { it.first.index }))
                 .map { it.first.value }
                 .firstOrNull { isPlayable(it) }
             StreamAutoPlayMode.REGEX_MATCH -> {

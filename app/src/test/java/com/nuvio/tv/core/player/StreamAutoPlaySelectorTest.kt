@@ -591,6 +591,13 @@ class StreamAutoPlaySelectorTest {
     }
 
     @Test
+    fun `easy oversize 2160p ranks after a small 720p in the same tier`() {
+        val big = stream("Other", url = "https://x/big", name = "2160p 19 GB")
+        val small = stream("Other", url = "https://x/small", name = "720p 12 GB")
+        assertEquals(small, easy(big, small))
+    }
+
+    @Test
     fun `easy weak box ranks 2160p above 720p`() {
         val uhd = stream("Webshare", url = "https://x/4k", name = "2160p CZ dabing")
         val sd = stream("Webshare", url = "https://x/sd", name = "720p CZ dabing")
