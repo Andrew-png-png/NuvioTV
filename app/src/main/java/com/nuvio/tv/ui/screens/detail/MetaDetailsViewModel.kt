@@ -98,6 +98,8 @@ internal fun shouldContinueTrailerInBackgroundOnBack(
     playInBackground: Boolean
 ): Boolean = isTrailerPlaying && autoplayEnabled && playInBackground
 
+private const val META_LOAD_TIMEOUT_MS = 20_000L
+
 @HiltViewModel
 class MetaDetailsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -826,8 +828,26 @@ class MetaDetailsViewModel @Inject constructor(
         }
     }
 
+    private var metaLoadWatchdog: Job? = null
+
     private fun loadMeta() {
-        viewModelScope.launch {
+        val loadJob = loadMetaInternal()
+        // Addons are tried one after another with 30/60 s timeouts, so the sum can be minutes. Cap
+        // the wait for the first meta; a late answer is dropped in favour of the error state.
+        metaLoadWatchdog?.cancel()
+        metaLoadWatchdog = viewModelScope.launch {
+            delay(META_LOAD_TIMEOUT_MS)
+            if (_uiState.value.isLoading && _uiState.value.meta == null) {
+                loadJob.cancel()
+                _uiState.update {
+                    it.copy(isLoading = false, error = buildMetaLoadErrorMessage("Timed out loading metadata", itemId))
+                }
+            }
+        }
+    }
+
+    private fun loadMetaInternal(): Job {
+        return viewModelScope.launch {
             cancelCommentsRequests()
             val mdbListSettings = mdbListSettingsDataStore.settings.first()
             mdbListSettingsAtLoad = mdbListSettings

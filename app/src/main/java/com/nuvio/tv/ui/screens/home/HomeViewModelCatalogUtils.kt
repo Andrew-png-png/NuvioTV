@@ -11,14 +11,25 @@ import com.nuvio.tv.domain.model.stableKey
 import kotlinx.coroutines.Job
 
 /**
- * Returns at most [limit] items, in Home row order ([order] lists the row keys top to bottom;
- * unknown keys go last). Used so a refresh on return to Home covers the rows near the top
- * instead of re-requesting every catalog the startup load fetched.
+ * Returns the first [limit] items in Home row order ([order] lists the row keys top to bottom;
+ * unknown keys go last), plus the focused item and the [following] after it, so the rows the
+ * user is looking at refresh too. Used so a refresh on return to Home does not re-request every
+ * catalog the startup load fetched.
  */
-internal fun <T> takeInHomeOrder(items: List<T>, order: List<String>, limit: Int, keyOf: (T) -> String): List<T> {
+internal fun <T> takeInHomeOrder(
+    items: List<T>,
+    order: List<String>,
+    limit: Int,
+    following: Int = 3,
+    isFocused: (T) -> Boolean = { false },
+    keyOf: (T) -> String
+): List<T> {
     if (items.size <= limit) return items
     val rank = order.withIndex().associate { (index, key) -> key to index }
-    return items.sortedBy { rank[keyOf(it)] ?: Int.MAX_VALUE }.take(limit)
+    val sorted = items.sortedBy { rank[keyOf(it)] ?: Int.MAX_VALUE }
+    val focusAt = sorted.indexOfFirst(isFocused)
+    val end = if (focusAt < 0) 0 else focusAt + following + 1
+    return sorted.filterIndexed { index, _ -> index < limit || (focusAt in 0..index && index < end) }
 }
 
 internal fun HomeViewModel.catalogKey(addonId: String, type: String, catalogId: String): String {

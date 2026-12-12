@@ -1385,9 +1385,16 @@ internal fun HomeViewModel.refreshVisibleCatalogsPipeline(requestedByUser: Boole
         toRefresh
     } else {
         val order = synchronized(catalogStateLock) { catalogOrder.toList() }
-        takeInHomeOrder(toRefresh, order, HOME_RESUME_REFRESH_MAX_CATALOGS) { (addon, catalog) ->
-            catalogKey(addon.id, catalog.apiType, catalog.id)
-        }
+        val focusedKey = liveFocusedRowKey
+        takeInHomeOrder(
+            toRefresh,
+            order,
+            HOME_RESUME_REFRESH_MAX_CATALOGS,
+            isFocused = { (addon, catalog) ->
+                focusedKey != null &&
+                    focusedKey == catalogRowStableKey(addon.id, addon.baseUrl, catalog.apiType, catalog.id)
+            }
+        ) { (addon, catalog) -> catalogKey(addon.id, catalog.apiType, catalog.id) }
     }
     Log.d(HomeViewModel.TAG, "Refreshing ${targets.size}/${toRefresh.size} home catalogs in place")
     val generation = catalogLoadGeneration
