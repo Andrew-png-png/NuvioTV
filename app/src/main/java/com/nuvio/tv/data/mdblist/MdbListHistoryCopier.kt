@@ -40,6 +40,8 @@ class MdbListHistoryCopier @Inject constructor(
         onProgress(0, items.size)
         for (batch in items.chunked(BATCH)) {
             val result = writer.addToHistory(profileId, batch)
+            // The writer answers an empty result when the account is no longer the active profile's.
+            check(result.attemptedCount > 0) { "MDBList history write was not accepted" }
             sent += (result.attemptedCount - result.notFoundCount).coerceAtLeast(0)
             onProgress(minOf(sent, items.size), items.size)
         }

@@ -77,6 +77,7 @@ fun TrackingSettingsContent(
     val simklState by simklViewModel.uiState.collectAsStateWithLifecycle()
     val mdbListState by mdbListViewModel.uiState.collectAsStateWithLifecycle()
     val mdbListLibraryLists by mdbListViewModel.libraryLists.collectAsStateWithLifecycle()
+    val watchlyInstalled by mdbListViewModel.watchlyInstalled.collectAsStateWithLifecycle()
     val watchlyAutoRefresh by mdbListViewModel.watchlyAutoRefresh.collectAsStateWithLifecycle()
     val trackingState by trackingViewModel.uiState.collectAsStateWithLifecycle()
     val rewatchUpgradeRequested by trackingViewModel.rewatchUpgradeRequested.collectAsStateWithLifecycle()
@@ -293,6 +294,7 @@ fun TrackingSettingsContent(
                 onRetryPolling = mdbListViewModel::onRetryPolling,
                 onSync = mdbListViewModel::onSyncNow,
                 onCopyHistory = mdbListViewModel::onCopyHistory,
+                watchlyInstalled = watchlyInstalled,
                 watchlyAutoRefresh = watchlyAutoRefresh,
                 onToggleWatchlyRefresh = mdbListViewModel::onToggleWatchlyRefresh,
                 onDisconnect = {

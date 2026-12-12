@@ -51,6 +51,14 @@ internal fun watchlyRefreshUrl(manifestUrl: String): String? {
     return "$url/dashboard/refresh"
 }
 
+/** The token is a path segment: no logging/Sentry interceptors may see the URL, and no redirect may carry it elsewhere. */
+internal fun OkHttpClient.forWatchlyRefresh(): OkHttpClient = newBuilder().apply {
+    interceptors().clear()
+    networkInterceptors().clear()
+    followRedirects(false)
+    followSslRedirects(false)
+}.build()
+
 internal object WatchlyRefreshPolicy {
     const val DEBOUNCE_MS = 60_000L
     const val MAX_CALLS = 4
@@ -117,8 +125,10 @@ class WatchlyRefreshScheduler @Inject constructor(
     private val addons: AddonRepository,
     private val preferences: WatchlyRefreshPreferences,
     private val profiles: ProfileManager,
-    @param:Named("addonPermissive") private val http: OkHttpClient
+    @param:Named("addonPermissive") http: OkHttpClient
 ) {
+    private val http = http.forWatchlyRefresh()
+
     private val debouncer = WatchlyDebouncer(
         CoroutineScope(SupervisorJob() + Dispatchers.IO), WatchlyRefreshPolicy.DEBOUNCE_MS, ::refreshNow
     )

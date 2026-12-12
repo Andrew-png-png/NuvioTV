@@ -30,6 +30,20 @@ class WatchlyRefreshTest {
     }
 
     @Test
+    fun refreshClientHasNoInterceptorsAndNoRedirects() {
+        val base = okhttp3.OkHttpClient.Builder()
+            .addInterceptor { it.proceed(it.request()) }
+            .addNetworkInterceptor { it.proceed(it.request()) }
+            .build()
+        val client = base.forWatchlyRefresh()
+        assertTrue(client.interceptors.isEmpty())
+        assertTrue(client.networkInterceptors.isEmpty())
+        assertFalse(client.followRedirects)
+        assertFalse(client.followSslRedirects)
+        assertEquals(1, base.interceptors.size)
+    }
+
+    @Test
     fun identifiesWatchlyByIdOrName() {
         assertTrue(isWatchlyAddon("com.bimal.watchly", "Anything"))
         assertTrue(isWatchlyAddon("x", " WATCHLY - Dad"))

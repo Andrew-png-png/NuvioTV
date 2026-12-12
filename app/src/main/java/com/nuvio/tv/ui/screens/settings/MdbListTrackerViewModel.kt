@@ -34,6 +34,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -79,6 +80,7 @@ class MdbListTrackerViewModel @Inject constructor(
     private val profiles: ProfileManager,
     private val historyCopier: MdbListHistoryCopier,
     private val watchlyPrefs: WatchlyRefreshPreferences,
+    addons: com.nuvio.tv.domain.repository.AddonRepository,
     @param:ApplicationContext private val context: Context
 ) : ViewModel() {
     private val action = MutableStateFlow(MdbListTrackerAction())
@@ -117,6 +119,10 @@ class MdbListTrackerViewModel @Inject constructor(
 
     val watchlyAutoRefresh = watchlyPrefs.enabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    val watchlyInstalled = addons.getInstalledAddons()
+        .map { list -> list.any { com.nuvio.tv.core.watchly.isWatchlyAddon(it.id, it.name) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     fun onToggleWatchlyRefresh() {
         viewModelScope.launch { watchlyPrefs.setEnabled(!watchlyAutoRefresh.value) }

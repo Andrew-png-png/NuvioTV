@@ -15,6 +15,7 @@ internal fun MdbListAccountDialog(
     onRetryPolling: () -> Unit,
     onSync: () -> Unit,
     onCopyHistory: () -> Unit,
+    watchlyInstalled: Boolean,
     watchlyAutoRefresh: Boolean,
     onToggleWatchlyRefresh: () -> Unit,
     onDisconnect: () -> Unit,
@@ -40,7 +41,7 @@ internal fun MdbListAccountDialog(
                         onClick = onCopyHistory,
                         enabled = !state.isLoading && !state.isSyncing
                     )
-                    TrackingBrandFooterButton(
+                    if (watchlyInstalled) TrackingBrandFooterButton(
                         text = stringResource(
                             R.string.watchly_auto_refresh,
                             stringResource(if (watchlyAutoRefresh) R.string.watchly_auto_refresh_on else R.string.watchly_auto_refresh_off)
