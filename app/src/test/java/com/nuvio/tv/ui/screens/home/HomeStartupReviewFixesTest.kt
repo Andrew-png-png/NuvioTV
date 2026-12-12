@@ -816,6 +816,29 @@ class HomeStartupReviewFixesTest {
 
     // region Fixtures
 
+    // Fork: remaining rows load after startup, in Home order.
+    @Test
+    fun `remaining Home rows load in Home order 800ms after startup`() = runHomeTest {
+        val gates = catalogGates("cat1", "cat2", "cat3", "cat4", "cat5", "cat6")
+        val requested = mutableListOf<String>()
+        val repository = fakeCatalogRepository { catalogId ->
+            requested += catalogId
+            flow {
+                emit(NetworkResult.Loading)
+                emit(gates.getValue(catalogId).await())
+            }
+        }
+        val viewModel = newViewModel(catalogRepository = repository)
+        viewModel.startCatalogLoad(HomeLayout.MODERN, gates.keys)
+        listOf("cat1", "cat2", "cat3", "cat4").forEach { arrive(gates, it) }
+
+        advance(799)
+        assertEquals(listOf("cat1", "cat2", "cat3", "cat4"), requested)
+        advance(1)
+        assertEquals(listOf("cat1", "cat2", "cat3", "cat4", "cat5", "cat6"), requested)
+        assertFalse(viewModel.isQueuedAsLazy("cat5"))
+    }
+
     private fun runHomeTest(block: suspend TestScope.() -> Unit) = runTest(mainDispatcherRule.dispatcher) {
         try {
             block()

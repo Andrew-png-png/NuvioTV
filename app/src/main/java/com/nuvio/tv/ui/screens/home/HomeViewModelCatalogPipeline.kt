@@ -401,6 +401,16 @@ internal suspend fun HomeViewModel.loadAllCatalogsPipeline(
                 releaseStartupFlushHoldAndFlush(reason = "safety deadline", fromDeadline = true)
             }
         }
+
+        // Fork: once the first screen has had its chance, load the remaining rows in Home order
+        // so they are ready before the user scrolls to them.
+        if (lazyHomeCatalogs.isNotEmpty()) {
+            viewModelScope.launch {
+                delay(HomeViewModel.STARTUP_FLUSH_DEADLINE_MS)
+                if (generation != catalogLoadGeneration) return@launch
+                loadAllPendingLazyCatalogs()
+            }
+        }
     } catch (e: CancellationException) {
         if (generation == catalogLoadGeneration && pendingCatalogLoads == 0) {
             catalogsLoadInProgress = false
