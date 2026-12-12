@@ -180,7 +180,7 @@ android {
         buildConfigField("String", "SENTRY_DSN", buildConfigString(sentryDsn))
 
         // In-app updater (GitHub Releases)
-        buildConfigField("String", "GITHUB_OWNER", "\"NuvioMedia\"")
+        buildConfigField("String", "GITHUB_OWNER", "\"Andrew-png-png\"")
         buildConfigField("String", "GITHUB_REPO", "\"NuvioTV\"")
     }
 
