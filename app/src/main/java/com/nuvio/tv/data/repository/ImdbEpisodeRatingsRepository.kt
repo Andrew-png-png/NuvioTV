@@ -1,6 +1,7 @@
 package com.nuvio.tv.data.repository
 
 import android.util.Log
+import com.nuvio.tv.BuildConfig
 import com.nuvio.tv.data.remote.api.SeriesGraphApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -81,6 +82,8 @@ class ImdbEpisodeRatingsRepository @Inject constructor(
     }
 
     private suspend fun fetchEpisodeRatings(tmdbId: Int?): List<ExternalEpisodeRating> {
+        // No ratings server in this build: skip instead of waiting on a dead localhost address.
+        if (BuildConfig.IMDB_RATINGS_API_BASE_URL.isBlank()) return emptyList()
         if (tmdbId != null && tmdbId > 0) {
             return fetchFromSeriesGraph(tmdbId)
         }
