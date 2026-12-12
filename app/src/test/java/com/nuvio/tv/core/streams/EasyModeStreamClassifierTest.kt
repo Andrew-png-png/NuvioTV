@@ -18,7 +18,7 @@ class EasyModeStreamClassifierTest {
         assertTrue(f.hasCzSkAudio)
         assertTrue(f.hasCzSkSubs)
         assertEquals(2160, f.resolution)
-        assertEquals(1, EasyModeStreamClassifier.tier(s))
+        assertEquals(7, EasyModeStreamClassifier.tier(s)) // 19.58 GB is over the 15 GB cap
     }
 
     @Test
@@ -106,15 +106,16 @@ class EasyModeStreamClassifierTest {
         title: String? = null,
         description: String? = null,
         filename: String? = null,
-        qualityValue: Int = -1
+        qualityValue: Int = -1,
+        videoSize: Long? = null
     ): Stream = Stream(
         name = name, title = title, description = description, url = "https://x/y",
         ytId = null, infoHash = null, fileIdx = null, externalUrl = null,
-        behaviorHints = filename?.let {
+        behaviorHints = if (filename == null && videoSize == null) null else
             com.nuvio.tv.domain.model.StreamBehaviorHints(
-                notWebReady = null, bingeGroup = null, countryWhitelist = null, proxyHeaders = null, filename = it
-            )
-        },
+                notWebReady = null, bingeGroup = null, countryWhitelist = null, proxyHeaders = null,
+                filename = filename, videoSize = videoSize
+            ),
         addonName = addonName, addonLogo = null, qualityValue = qualityValue
     )
 
@@ -122,5 +123,26 @@ class EasyModeStreamClassifierTest {
     fun fileSizeIsNotResolution() {
         assertEquals(0, EasyModeStreamClassifier.facts(stream("Torrentio", title = "Film.mkv", description = "1080 MB 720 MB")).resolution)
         assertEquals(480, EasyModeStreamClassifier.facts(stream("Torrentio", title = "Film.480p.mkv", description = "1080 MB")).resolution)
+    }
+
+    private val gb = 1024L * 1024 * 1024
+
+    @Test
+    fun over15GbDropsToTier7() {
+        assertEquals(7, EasyModeStreamClassifier.tier(stream("Webshare", title = "Film CZ dabing 2160p", description = "19.58 GB")))
+        assertEquals(7, EasyModeStreamClassifier.tier(stream("Webshare", title = "Film CZ dabing 2160p", description = "19,58 GB")))
+    }
+
+    @Test
+    fun under15GbKeepsItsTier() {
+        assertEquals(1, EasyModeStreamClassifier.tier(stream("Webshare", title = "Film CZ dabing 2160p", description = "11.35 GB")))
+        assertEquals(1, EasyModeStreamClassifier.tier(stream("Webshare", title = "Film CZ dabing 1080p", description = "850 MB")))
+        assertEquals(1, EasyModeStreamClassifier.tier(stream("Webshare", title = "Film CZ dabing 1080p")))
+    }
+
+    @Test
+    fun videoSizeHintBeatsText() {
+        assertEquals(1, EasyModeStreamClassifier.tier(stream("Webshare", title = "Film CZ dabing 2160p", description = "19.58 GB", videoSize = 10 * gb)))
+        assertEquals(7, EasyModeStreamClassifier.tier(stream("Webshare", title = "Film CZ dabing 2160p", description = "2 GB", videoSize = 16 * gb)))
     }
 }
