@@ -61,7 +61,8 @@ fun EssentialPlaybackSettingsContent(
                         title = stringResource(R.string.essential_stream_selection),
                         subtitle = stringResource(R.string.essential_stream_selection_subtitle),
                         value = when (settings?.streamAutoPlayMode) {
-                            StreamAutoPlayMode.FIRST_STREAM, StreamAutoPlayMode.EASY -> stringResource(R.string.stream_auto_play_first_stream)
+                            StreamAutoPlayMode.FIRST_STREAM -> stringResource(R.string.stream_auto_play_first_stream)
+                            StreamAutoPlayMode.EASY -> stringResource(R.string.autoplay_mode_easy)
                             StreamAutoPlayMode.MANUAL -> stringResource(R.string.stream_auto_play_manual_short)
                             StreamAutoPlayMode.REGEX_MATCH -> stringResource(R.string.stream_auto_play_smart_match)
                             null -> ""
@@ -69,7 +70,7 @@ fun EssentialPlaybackSettingsContent(
                         onClick = {
                             val current = settings?.streamAutoPlayMode ?: StreamAutoPlayMode.MANUAL
                             val next = if (current == StreamAutoPlayMode.MANUAL) {
-                                StreamAutoPlayMode.FIRST_STREAM
+                                StreamAutoPlayMode.EASY
                             } else {
                                 StreamAutoPlayMode.MANUAL
                             }
