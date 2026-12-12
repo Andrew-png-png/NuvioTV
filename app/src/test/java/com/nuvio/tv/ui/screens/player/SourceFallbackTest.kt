@@ -20,20 +20,22 @@ class SourceFallbackTest {
 
     private fun stream(
         name: String = "4K",
+        addon: String = "Test",
+        description: String? = null,
         url: String? = null,
         infoHash: String? = null,
         debridResolved: Boolean = false
     ) = Stream(
         name = name,
         title = null,
-        description = null,
+        description = description,
         url = url,
         ytId = null,
         infoHash = infoHash,
         fileIdx = null,
         externalUrl = null,
         behaviorHints = null,
-        addonName = "Test",
+        addonName = addon,
         addonLogo = null,
         debridResolved = debridResolved
     )
@@ -90,15 +92,29 @@ class SourceFallbackTest {
         assertEquals(candidates[2], next(candidates, settings = regexSettings))
     }
 
+    @Test
+    fun easyModeFallsBackToTheNextTier() {
+        val webshare = stream(name = "Webshare 2160p", addon = "Webshare", description = "Film [CZ Dabing]", url = "https://example.com/ws.mkv")
+        val aio = stream(name = "1080p", addon = "AIOStreams", description = "🌐 🇨🇿 / 🇬🇧", url = "https://example.com/aio.mkv")
+        val english = stream(name = "2160p", addon = "Torrentio", description = "Film.2160p.EN", url = "https://example.com/en.mkv")
+        val easy = settings.copy(streamAutoPlayMode = StreamAutoPlayMode.EASY)
+        val addons = setOf("Webshare", "AIOStreams", "Torrentio")
+        val all = listOf(english, aio, webshare)
+
+        assertEquals(webshare, next(all, easy, addons = addons))
+        assertEquals(aio, next(all, easy, triedKeys = setOf(webshare.sourceFallbackKey()), addons = addons))
+    }
+
     private fun next(
         streams: List<Stream>,
         settings: PlayerSettings = this.settings,
         triedKeys: Set<String> = emptySet(),
-        failedInfoHash: String? = null
+        failedInfoHash: String? = null,
+        addons: Set<String> = setOf("Test")
     ) = nextSourceFallbackCandidate(
         streams = streams,
         settings = settings,
-        installedAddonNames = setOf("Test"),
+        installedAddonNames = addons,
         triedKeys = triedKeys,
         failedAddonName = "Test",
         failedInfoHash = failedInfoHash

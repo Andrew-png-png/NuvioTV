@@ -6,6 +6,7 @@ import android.util.Log
 import androidx.media3.common.util.UnstableApi
 import com.nuvio.tv.core.debrid.DirectDebridPlayableResult
 import com.nuvio.tv.core.network.NetworkResult
+import com.nuvio.tv.core.player.EasyModeWaitPolicy
 import com.nuvio.tv.core.player.StreamAutoPlaySelector
 import com.nuvio.tv.data.local.PlayerSettings
 import com.nuvio.tv.data.local.StreamAutoPlayMode
@@ -2263,7 +2264,10 @@ internal fun PlayerRuntimeController.playNextEpisode(userInitiated: Boolean = fa
                 searchSettled.complete(Unit)
             }
 
-            val timeoutSeconds = playerSettings.streamAutoPlayTimeoutSeconds
+            // Easy Mode always waits the fixed cap so a Czech/Slovak source can arrive; "Instant"/unlimited would skip it.
+            val timeoutSeconds = if (playerSettings.streamAutoPlayMode == StreamAutoPlayMode.EASY)
+                (EasyModeWaitPolicy.MAX_WAIT_MS / 1_000L).toInt()
+            else playerSettings.streamAutoPlayTimeoutSeconds
 
             val continuingPlugin = scraperIdFromPluginBingeGroup(currentStreamBingeGroup) != null
             val innerJob = launch {

@@ -1,6 +1,7 @@
 package com.nuvio.tv.core.player
 
 import com.nuvio.tv.core.build.AppFeaturePolicy
+import com.nuvio.tv.core.streams.EasyModeStreamClassifier
 import com.nuvio.tv.core.usenet.BuiltInUsenetService
 import com.nuvio.tv.data.local.StreamAutoPlayMode
 import com.nuvio.tv.data.local.StreamAutoPlaySource
@@ -42,7 +43,15 @@ object StreamAutoPlaySelector {
         return directDebridEntries + orderedAddons + pluginEntries
     }
 
-    private fun isPlayable(stream: Stream): Boolean {
+    /** On a weak box 1080p ranks above 4K, and 4K stays above everything lower. */
+    internal fun easyResolutionRank(resolution: Int, preferHd1080: Boolean): Int = when {
+        !preferHd1080 -> resolution
+        resolution == 1080 -> Int.MAX_VALUE
+        resolution >= 2160 -> Int.MAX_VALUE - 1
+        else -> resolution
+    }
+
+    internal fun isPlayable(stream: Stream): Boolean {
         // External URL streams (e.g. error pages, web links) are not playable,
         // except nuvio:// links, which open a page inside Nuvio.
         if (stream.isExternal()) return stream.externalUrl?.startsWith("nuvio://", ignoreCase = true) == true
@@ -110,7 +119,8 @@ object StreamAutoPlaySelector {
         selectedPlugins: Set<String>,
         preferredBingeGroup: String? = null,
         preferBingeGroupInSelection: Boolean = false,
-        bingeGroupOnly: Boolean = false
+        bingeGroupOnly: Boolean = false,
+        preferHd1080: Boolean = WeakBoxDetector.preferHd1080
     ): Stream? {
         if (streams.isEmpty()) return null
 
@@ -163,6 +173,13 @@ object StreamAutoPlaySelector {
         return when (mode) {
             StreamAutoPlayMode.MANUAL -> null
             StreamAutoPlayMode.FIRST_STREAM -> candidateStreams.firstOrNull { isPlayable(it) }
+            StreamAutoPlayMode.EASY -> candidateStreams.withIndex()
+                .map { it to EasyModeStreamClassifier.facts(it.value) }
+                // Oversize sources sort after every other source of their tier, whatever their resolution.
+                .sortedWith(compareBy({ EasyModeStreamClassifier.tier(it.second) }, { it.second.oversize },
+                    { -easyResolutionRank(it.second.resolution, preferHd1080) }, { it.first.index }))
+                .map { it.first.value }
+                .firstOrNull { isPlayable(it) }
             StreamAutoPlayMode.REGEX_MATCH -> {
                 val pattern = regexPattern.trim()
 
