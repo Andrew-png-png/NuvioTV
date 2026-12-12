@@ -1020,6 +1020,9 @@
 
     
     <string name="tmdb_title">TMDB obohatenie</string>
+    <string name="tmdb_api_key_title">Kľúč TMDB API</string>
+    <string name="tmdb_api_key_subtitle">Vlastný kľúč z themoviedb.org. Uložený iba v tomto zariadení.</string>
+    <string name="tmdb_api_key_placeholder">Vložte svoj kľúč TMDB API</string>
     <string name="tmdb_subtitle">Vyberte, ktoré polia metadát majú pochádzať z TMDB</string>
     <string name="tmdb_enable_title">Povoliť TMDB obohatenie</string>
     <string name="tmdb_enable_subtitle">Použiť TMDB ako zdroj metadát na obohatenie údajov doplnkov</string>

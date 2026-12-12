@@ -1144,6 +1144,9 @@
     <string name="action_clear">Vymazat</string>
 
     <string name="tmdb_title">Obohacení TMDB</string>
+    <string name="tmdb_api_key_title">Klíč TMDB API</string>
+    <string name="tmdb_api_key_subtitle">Vlastní klíč z themoviedb.org. Uložen pouze v tomto zařízení.</string>
+    <string name="tmdb_api_key_placeholder">Vložte svůj klíč TMDB API</string>
     <string name="tmdb_subtitle">Vyberte, která pole metadat by měla pocházet z TMDB</string>
     <string name="tmdb_enable_title">Povolit obohacení TMDB</string>
     <string name="tmdb_enable_subtitle">Použít TMDB jako zdroj metadat pro vylepšení dat doplňku</string>

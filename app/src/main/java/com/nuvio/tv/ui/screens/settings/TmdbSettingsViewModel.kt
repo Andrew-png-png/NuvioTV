@@ -2,6 +2,7 @@ package com.nuvio.tv.ui.screens.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nuvio.tv.data.local.TmdbApiKeyStore
 import com.nuvio.tv.data.local.TmdbSettingsDataStore
 import com.nuvio.tv.data.local.ContinueWatchingEnrichmentCache
 import com.nuvio.tv.data.trailer.TrailerService
@@ -19,6 +20,7 @@ import javax.inject.Inject
 @HiltViewModel
 class TmdbSettingsViewModel @Inject constructor(
     private val dataStore: TmdbSettingsDataStore,
+    private val apiKeyStore: TmdbApiKeyStore,
     private val trailerService: TrailerService,
     private val metaRepository: MetaRepository,
     private val cwEnrichmentCache: ContinueWatchingEnrichmentCache
@@ -35,8 +37,15 @@ class TmdbSettingsViewModel @Inject constructor(
         }
     }
 
+    init {
+        viewModelScope.launch {
+            apiKeyStore.userKey.collect { key -> _uiState.update { it.copy(userApiKey = key) } }
+        }
+    }
+
     fun onEvent(event: TmdbSettingsEvent) {
         when (event) {
+            is TmdbSettingsEvent.SetApiKey -> update { apiKeyStore.setUserKey(event.key) }
             is TmdbSettingsEvent.ToggleEnabled -> update { dataStore.setEnabled(event.enabled) }
             is TmdbSettingsEvent.ToggleModernHomeEnabled -> {
                 update { dataStore.setModernHomeEnabled(event.enabled) }
@@ -72,6 +81,7 @@ class TmdbSettingsViewModel @Inject constructor(
 }
 
 data class TmdbSettingsUiState(
+    val userApiKey: String = "",
     val enabled: Boolean = false,
     val modernHomeEnabled: Boolean = false,
     val enrichContinueWatching: Boolean = true,
@@ -108,6 +118,7 @@ data class TmdbSettingsUiState(
 }
 
 sealed class TmdbSettingsEvent {
+    data class SetApiKey(val key: String) : TmdbSettingsEvent()
     data class ToggleEnabled(val enabled: Boolean) : TmdbSettingsEvent()
     data class ToggleModernHomeEnabled(val enabled: Boolean) : TmdbSettingsEvent()
     data class ToggleEnrichContinueWatching(val enabled: Boolean) : TmdbSettingsEvent()

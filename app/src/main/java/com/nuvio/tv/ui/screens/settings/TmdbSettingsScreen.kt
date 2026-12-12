@@ -54,6 +54,7 @@ fun TmdbSettingsContent(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showLanguageDialog by remember { mutableStateOf(false) }
+    var showApiKeyDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -133,6 +134,16 @@ fun TmdbSettingsContent(
                         value = languageName,
                         enabled = uiState.enabled,
                         onClick = { showLanguageDialog = true }
+                    )
+                }
+
+                item(key = "tmdb_api_key") {
+                    val key = uiState.userApiKey.trim()
+                    SettingsActionRow(
+                        title = stringResource(R.string.tmdb_api_key_title),
+                        subtitle = stringResource(R.string.tmdb_api_key_subtitle),
+                        value = if (key.isEmpty()) stringResource(R.string.mdblist_not_set) else "••••" + key.takeLast(4).takeIf { key.length > 4 }.orEmpty(),
+                        onClick = { showApiKeyDialog = true }
                     )
                 }
 
@@ -264,6 +275,14 @@ fun TmdbSettingsContent(
             SettingsVerticalScrollIndicators(state = tmdbListState)
             }
         }
+    }
+
+    if (showApiKeyDialog) {
+        TmdbApiKeyDialog(
+            currentValue = uiState.userApiKey,
+            onSave = { viewModel.onEvent(TmdbSettingsEvent.SetApiKey(it)); showApiKeyDialog = false },
+            onDismiss = { showApiKeyDialog = false }
+        )
     }
 
     if (showLanguageDialog) {

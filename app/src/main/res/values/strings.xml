@@ -1595,6 +1595,9 @@
     <string name="action_clear">Clear</string>
 
     <string name="tmdb_title">TMDB Enrichment</string>
+    <string name="tmdb_api_key_title">TMDB API key</string>
+    <string name="tmdb_api_key_subtitle">Your own key from themoviedb.org. Stored only on this device.</string>
+    <string name="tmdb_api_key_placeholder">Paste your TMDB API key</string>
     <string name="tmdb_subtitle">Choose which metadata fields should come from TMDB</string>
     <string name="tmdb_enable_title">Enable TMDB Enrichment</string>
     <string name="tmdb_enable_subtitle">Use TMDB as a metadata source to enhance addon data</string>

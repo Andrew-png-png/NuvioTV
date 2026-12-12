@@ -37,6 +37,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import okhttp3.Cache
 import okhttp3.OkHttpClient
+import okhttp3.ResponseBody.Companion.toResponseBody
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
@@ -316,7 +317,19 @@ object NetworkModule {
     fun provideTmdbRetrofit(okHttpClient: OkHttpClient, moshi: Moshi): Retrofit =
         Retrofit.Builder()
             .baseUrl("https://api.themoviedb.org/3/")
-            .client(okHttpClient)
+            // No key set: answer 401 locally instead of sending a request that can only fail.
+            .client(okHttpClient.newBuilder().addInterceptor { chain ->
+                val request = chain.request()
+                if (request.url.queryParameter("api_key").isNullOrBlank()) {
+                    okhttp3.Response.Builder()
+                        .request(request)
+                        .protocol(okhttp3.Protocol.HTTP_1_1)
+                        .code(401)
+                        .message("TMDB API key not set")
+                        .body(ByteArray(0).toResponseBody(null))
+                        .build()
+                } else chain.proceed(request)
+            }.build())
             .addConverterFactory(MoshiConverterFactory.create(moshi))
             .build()
 

@@ -266,6 +266,8 @@ android {
             }
 
             buildConfigField("boolean", "IS_DEBUG_BUILD", "false")
+            // Never embed the personal TMDB key in a distributable APK; users enter their own in Settings.
+            buildConfigField("String", "TMDB_API_KEY", "\"\"")
             buildConfigField("String", "SENTRY_ENVIRONMENT", buildConfigString("production"))
 
             // Production environment (from local.properties)
@@ -299,6 +301,8 @@ android {
             buildConfigField("boolean", "IS_DEBUG_BUILD", "true")
             buildConfigField("String", "SENTRY_ENVIRONMENT", buildConfigString("benchmark"))
             applicationIdSuffix = ".debug"
+            // initWith(release) blanked the key; benchmark is a local-only build, restore it.
+            buildConfigField("String", "TMDB_API_KEY", "\"${localProperties.getProperty("TMDB_API_KEY", "")}\"")
             matchingFallbacks += "release"
         }
     }
