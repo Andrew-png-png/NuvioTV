@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.nuvio.tv.R
 import com.nuvio.tv.core.profile.ProfileManager
 import com.nuvio.tv.core.tracking.TrackingRefreshIntent
+import com.nuvio.tv.core.watchly.WatchlyRefreshPreferences
+import com.nuvio.tv.data.mdblist.MdbListHistoryCopier
 import com.nuvio.tv.data.mdblist.MdbListAuthError
 import com.nuvio.tv.data.mdblist.MdbListAuthException
 import com.nuvio.tv.data.mdblist.MdbListAuthRepository
@@ -64,7 +66,8 @@ private data class MdbListTrackerAction(
     val scope: MdbListAuthScope? = null,
     val loading: Boolean = false,
     val polling: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    val message: String? = null
 )
 
 @HiltViewModel
@@ -74,11 +77,14 @@ class MdbListTrackerViewModel @Inject constructor(
     private val sync: MdbListSyncRepository,
     private val library: MdbListLibraryService,
     private val profiles: ProfileManager,
+    private val historyCopier: MdbListHistoryCopier,
+    private val watchlyPrefs: WatchlyRefreshPreferences,
     @param:ApplicationContext private val context: Context
 ) : ViewModel() {
     private val action = MutableStateFlow(MdbListTrackerAction())
     private var connectionJob: Job? = null
     private var disconnectJob: Job? = null
+    private var copyJob: Job? = null
     private val listsAction = MutableStateFlow(MdbListLibraryListsAction())
     val uiState = combine(authStore.state, sync.state, action, profiles.activeProfileId) { authorization, syncState, action, profileId ->
         val current = authorization.scope.profileId == profileId
@@ -94,6 +100,7 @@ class MdbListTrackerViewModel @Inject constructor(
             isPolling = transient.polling,
             isSyncing = currentSync?.isLoading == true,
             statusMessage = when {
+                transient.message != null -> transient.message
                 currentSync?.isLoading == true -> context.getString(R.string.mdblist_status_syncing)
                 connected && currentSync?.snapshot?.checkedAtEpochMs != null -> context.getString(
                     R.string.mdblist_last_synced,
@@ -107,6 +114,33 @@ class MdbListTrackerViewModel @Inject constructor(
                 ?: currentSync?.error?.message()
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, MdbListTrackerUiState(credentialsConfigured = auth.hasRequiredCredentials()))
+
+    val watchlyAutoRefresh = watchlyPrefs.enabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun onToggleWatchlyRefresh() {
+        viewModelScope.launch { watchlyPrefs.setEnabled(!watchlyAutoRefresh.value) }
+    }
+
+    fun onCopyHistory() {
+        if (copyJob?.isActive == true || !authStore.state.value.isAuthenticated) return
+        val scope = authStore.scope()
+        if (scope.profileId != profiles.activeProfileId.value) return
+        action.value = MdbListTrackerAction(scope, loading = true, message = context.getString(R.string.mdblist_copy_history_running))
+        copyJob = viewModelScope.launch(Dispatchers.IO) {
+            val next = try {
+                val result = historyCopier.copy { done, total ->
+                    action.value = MdbListTrackerAction(scope, loading = true, message = context.getString(R.string.mdblist_copy_history_progress, done, total))
+                }
+                MdbListTrackerAction(scope, message = context.getString(R.string.mdblist_copy_history_done, result.sent, result.skipped))
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                MdbListTrackerAction(scope, error = error.messageForUser())
+            }
+            if (authStore.isCurrent(scope)) action.value = next
+        }
+    }
 
     val libraryLists = combine(library.listOptions, listsAction, library.isRefreshing) { lists, action, refreshing ->
         MdbListLibraryListsUiState(lists, action.pendingKey, refreshing && lists.isEmpty(), action.error)

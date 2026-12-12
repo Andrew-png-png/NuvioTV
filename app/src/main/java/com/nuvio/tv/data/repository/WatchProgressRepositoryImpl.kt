@@ -146,6 +146,7 @@ class WatchProgressRepositoryImpl(
     private val serverWatched: ServerWatched,
     private val addonEventDispatcher: AddonEventDispatcher,
     syncDispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO,
+    private val watchlyRefresh: com.nuvio.tv.core.watchly.WatchlyRefreshScheduler? = null,
 ) : WatchProgressRepository {
     @Inject
     constructor(
@@ -164,6 +165,7 @@ class WatchProgressRepositoryImpl(
         mutationStore: WatchStateMutationStore,
         serverWatched: ServerWatched,
         addonEventDispatcher: AddonEventDispatcher,
+        watchlyRefresh: com.nuvio.tv.core.watchly.WatchlyRefreshScheduler,
     ) : this(
         watchProgressPreferences = watchProgressPreferences,
         traktSettingsDataStore = traktSettingsDataStore,
@@ -180,7 +182,8 @@ class WatchProgressRepositoryImpl(
         mutationStore = mutationStore,
         serverWatched = serverWatched,
         addonEventDispatcher = addonEventDispatcher,
-        syncDispatcher = Dispatchers.IO
+        syncDispatcher = Dispatchers.IO,
+        watchlyRefresh = watchlyRefresh
     )
 
     companion object {
@@ -918,6 +921,7 @@ class WatchProgressRepositoryImpl(
         if (progress.isCompleted()) {
             val watchedItem = progress.toWatchedItem()
             watchedItemsPreferences.markAsWatched(watchedItem, profileId = profileId)
+            watchlyRefresh?.request(profileId)
             if (syncRemote) {
                 mutationStore.queueWatchedUpserts(listOf(watchedItem), profileId)
             }
@@ -1220,6 +1224,7 @@ class WatchProgressRepositoryImpl(
             pendingProviderMark = pendingProviderMark
         )
         mutationStore.queueWatchedUpserts(listOf(watchedItem), profileId)
+        watchlyRefresh?.request(profileId)
         if (broadcastTrackingHistory) {
             broadcastHistoryAdd(profileId, listOf(completed.toTrackingHistoryItem(now)))
             syncServerWatched(listOf(completed.toServerWatchMark()), played = true, profileId = profileId)
@@ -1283,6 +1288,7 @@ class WatchProgressRepositoryImpl(
         val watchedItems = completedList.map { progress -> progress.toWatchedItem(watchedAt = now) }
         watchedItemsPreferences.markAsWatchedBatch(watchedItems, profileId = profileId)
         mutationStore.queueWatchedUpserts(watchedItems, profileId)
+        watchlyRefresh?.request(profileId)
         broadcastHistoryAdd(profileId, completedList.map { it.toTrackingHistoryItem(now) })
         syncServerWatched(completedList.map { it.toServerWatchMark() }, played = true, profileId = profileId)
         triggerRemoteSync(profileId = profileId)

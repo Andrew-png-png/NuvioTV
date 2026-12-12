@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mdblist_copy_history">Zkopírovat historii sledování do MDBList</string>
+    <string name="mdblist_copy_history_running">Kopíruji historii sledování…</string>
+    <string name="mdblist_copy_history_progress">Kopíruji historii sledování… %1$d z %2$d</string>
+    <string name="mdblist_copy_history_done">Historie sledování zkopírována: odesláno %1$d, přeskočeno %2$d</string>
+    <string name="watchly_auto_refresh">Automaticky obnovovat Watchly: %1$s</string>
+    <string name="watchly_auto_refresh_on">Zapnuto</string>
+    <string name="watchly_auto_refresh_off">Vypnuto</string>
+</resources>

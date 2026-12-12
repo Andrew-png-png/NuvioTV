@@ -495,7 +495,8 @@ internal fun ConnectedTrackingAccountContent(
     stats: TraktCachedStats? = null,
     isStatsLoading: Boolean = false,
     onVisit: (() -> Unit)? = null,
-    onInfo: (() -> Unit)? = null
+    onInfo: (() -> Unit)? = null,
+    extraActions: @Composable () -> Unit = {}
 ) {
     TrackingConnectedWordmark(
         brand = brand,
@@ -536,6 +537,7 @@ internal fun ConnectedTrackingAccountContent(
             onClick = onSync
         )
     }
+    extraActions()
     val visibleStatus = errorMessage ?: statusMessage
     if (!visibleStatus.isNullOrBlank()) {
         TrackingBrandMessage(
@@ -733,7 +735,7 @@ private fun TrackingBrandPrimaryButton(
 }
 
 @Composable
-private fun TrackingBrandFooterButton(
+internal fun TrackingBrandFooterButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,

@@ -14,6 +14,9 @@ internal fun MdbListAccountDialog(
     onStartConnection: () -> Unit,
     onRetryPolling: () -> Unit,
     onSync: () -> Unit,
+    onCopyHistory: () -> Unit,
+    watchlyAutoRefresh: Boolean,
+    onToggleWatchlyRefresh: () -> Unit,
     onDisconnect: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -30,7 +33,21 @@ internal fun MdbListAccountDialog(
                 errorMessage = state.errorMessage,
                 isLoading = state.isLoading || state.isSyncing,
                 onDisconnect = onDisconnect,
-                onSync = onSync
+                onSync = onSync,
+                extraActions = {
+                    TrackingBrandFooterButton(
+                        text = stringResource(R.string.mdblist_copy_history),
+                        onClick = onCopyHistory,
+                        enabled = !state.isLoading && !state.isSyncing
+                    )
+                    TrackingBrandFooterButton(
+                        text = stringResource(
+                            R.string.watchly_auto_refresh,
+                            stringResource(if (watchlyAutoRefresh) R.string.watchly_auto_refresh_on else R.string.watchly_auto_refresh_off)
+                        ),
+                        onClick = onToggleWatchlyRefresh
+                    )
+                }
             )
         }
     } else {
