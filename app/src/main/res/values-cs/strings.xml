@@ -3670,4 +3670,5 @@
         <item quantity="other">%d klipů</item>
     </plurals>
     <string name="player_source_indicator">Zdroj: %1$s</string>
+    <string name="detail_meta_timeout">Načítání trvalo příliš dlouho</string>
 </resources>

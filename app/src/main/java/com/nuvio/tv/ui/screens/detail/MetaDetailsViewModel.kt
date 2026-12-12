@@ -99,6 +99,7 @@ internal fun shouldContinueTrailerInBackgroundOnBack(
 ): Boolean = isTrailerPlaying && autoplayEnabled && playInBackground
 
 private const val META_LOAD_TIMEOUT_MS = 20_000L
+private const val ENRICH_TIMEOUT_MS = 8_000L
 
 @HiltViewModel
 class MetaDetailsViewModel @Inject constructor(
@@ -829,6 +830,7 @@ class MetaDetailsViewModel @Inject constructor(
     }
 
     private var metaLoadWatchdog: Job? = null
+    @Volatile private var addonMetaArrived = false
 
     private fun loadMeta() {
         val loadJob = loadMetaInternal()
@@ -837,16 +839,17 @@ class MetaDetailsViewModel @Inject constructor(
         metaLoadWatchdog?.cancel()
         metaLoadWatchdog = viewModelScope.launch {
             delay(META_LOAD_TIMEOUT_MS)
-            if (_uiState.value.isLoading && _uiState.value.meta == null) {
+            if (!addonMetaArrived && _uiState.value.isLoading && _uiState.value.meta == null) {
                 loadJob.cancel()
                 _uiState.update {
-                    it.copy(isLoading = false, error = buildMetaLoadErrorMessage("Timed out loading metadata", itemId))
+                    it.copy(isLoading = false, error = buildMetaLoadErrorMessage(context.getString(R.string.detail_meta_timeout), itemId))
                 }
             }
         }
     }
 
     private fun loadMetaInternal(): Job {
+        addonMetaArrived = false
         return viewModelScope.launch {
             cancelCommentsRequests()
             val mdbListSettings = mdbListSettingsDataStore.settings.first()
@@ -1124,7 +1127,9 @@ class MetaDetailsViewModel @Inject constructor(
 
     private suspend fun applyMetaWithEnrichment(meta: Meta) {
         if (!isServerItem) loadMoreLikeThisAsync(meta)
-        val enriched = if (isServerItem) meta else enrichMeta(meta)
+        // The addon already answered; TMDB must not hold the title back or trip the load watchdog.
+        addonMetaArrived = true
+        val enriched = if (isServerItem) meta else withTimeoutOrNull(ENRICH_TIMEOUT_MS) { enrichMeta(meta) } ?: meta
 
         syncEffectiveContentId(enriched)
         val cachedNextToWatch = metaDetailsSessionState.getNextToWatch(

@@ -3665,4 +3665,5 @@
         <item quantity="other">%d clips</item>
     </plurals>
     <string name="player_source_indicator">Source: %1$s</string>
+    <string name="detail_meta_timeout">Timed out loading metadata</string>
 </resources>
