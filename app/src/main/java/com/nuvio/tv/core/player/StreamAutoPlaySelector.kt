@@ -43,7 +43,7 @@ object StreamAutoPlaySelector {
         return directDebridEntries + orderedAddons + pluginEntries
     }
 
-    private fun isPlayable(stream: Stream): Boolean {
+    internal fun isPlayable(stream: Stream): Boolean {
         // External URL streams (e.g. error pages, web links) are not playable,
         // except nuvio:// links, which open a page inside Nuvio.
         if (stream.isExternal()) return stream.externalUrl?.startsWith("nuvio://", ignoreCase = true) == true
@@ -165,14 +165,9 @@ object StreamAutoPlaySelector {
             StreamAutoPlayMode.MANUAL -> null
             StreamAutoPlayMode.FIRST_STREAM -> candidateStreams.firstOrNull { isPlayable(it) }
             StreamAutoPlayMode.EASY -> candidateStreams.withIndex()
-                .sortedWith(
-                    compareBy(
-                        { EasyModeStreamClassifier.tier(it.value) },
-                        { -EasyModeStreamClassifier.facts(it.value).resolution },
-                        { it.index }
-                    )
-                )
-                .map { it.value }
+                .map { Triple(it, EasyModeStreamClassifier.tier(it.value), EasyModeStreamClassifier.facts(it.value).resolution) }
+                .sortedWith(compareBy({ it.second }, { -it.third }, { it.first.index }))
+                .map { it.first.value }
                 .firstOrNull { isPlayable(it) }
             StreamAutoPlayMode.REGEX_MATCH -> {
                 val pattern = regexPattern.trim()

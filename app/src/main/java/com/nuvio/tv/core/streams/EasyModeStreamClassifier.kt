@@ -40,6 +40,7 @@ object EasyModeStreamClassifier {
             if (tokens.any { it in SUBS }) subs = true
         }
         // Language list such as "EN/CZ".
+        // shortcut: slash-list rule only checks the word right before the list ("Subs: EN CZ/SK" still counts as audio); upgrade if family addon formats differ.
         // A list right after a "Subs"/"Titulky" label is subtitles, not audio.
         val words = text.split(WHITESPACE)
         if (words.withIndex().any { (i, w) ->
