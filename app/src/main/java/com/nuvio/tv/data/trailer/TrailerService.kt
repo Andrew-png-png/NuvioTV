@@ -1,6 +1,7 @@
 package com.nuvio.tv.data.trailer
 
 import android.util.Log
+import com.nuvio.tv.BuildConfig
 import com.nuvio.tv.core.build.AppFeaturePolicy
 import com.nuvio.tv.core.player.TrailerVideoPolicy
 import com.nuvio.tv.core.tmdb.TmdbService
@@ -348,6 +349,8 @@ class TrailerService(
         }
 
         // Fallback to remote trailer resolver if in-app extraction fails.
+        // No resolver server in this build: skip instead of waiting on a dead localhost address.
+        if (BuildConfig.TRAILER_API_URL.isBlank()) return null
         Log.w(TAG, "In-app extraction failed, falling back to backend resolver for ${summarizeUrl(youtubeUrl)}")
         val response = trailerApi.getTrailer(youtubeUrl = youtubeUrl, title = title, year = year)
         if (!response.isSuccessful) {
