@@ -139,8 +139,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1086
-        versionName = "1.2.0-beta.7"
+        versionCode = 1087
+        versionName = "1.2.0-beta.8"
         manifestPlaceholders["appLabel"] = "@string/app_name"
 
         buildConfigField("String", "PARENTAL_GUIDE_API_URL", "\"${localProperties.getProperty("PARENTAL_GUIDE_API_URL", "")}\"")
