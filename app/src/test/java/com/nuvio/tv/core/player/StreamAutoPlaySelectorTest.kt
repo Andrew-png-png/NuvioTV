@@ -569,7 +569,7 @@ class StreamAutoPlaySelectorTest {
             addons = setOf(com.nuvio.tv.core.usenet.BuiltInUsenetService.GROUP_NAME), plugins = setOf("Other")))
     }
 
-    private fun easy(vararg streams: Stream, bingeGroup: String? = null) = StreamAutoPlaySelector.selectAutoPlayStream(
+    private fun easy(vararg streams: Stream, bingeGroup: String? = null, weak: Boolean = false) = StreamAutoPlaySelector.selectAutoPlayStream(
         streams = streams.toList(),
         mode = StreamAutoPlayMode.EASY,
         regexPattern = "ignored",
@@ -578,8 +578,24 @@ class StreamAutoPlaySelectorTest {
         selectedAddons = emptySet(),
         selectedPlugins = emptySet(),
         preferredBingeGroup = bingeGroup,
-        preferBingeGroupInSelection = bingeGroup != null
+        preferBingeGroupInSelection = bingeGroup != null,
+        preferHd1080 = weak
     )
+
+    @Test
+    fun `easy weak box prefers 1080p over 2160p in the same tier`() {
+        val uhd = stream("Webshare", url = "https://x/4k", name = "2160p CZ dabing")
+        val hd = stream("Webshare", url = "https://x/hd", name = "1080p CZ dabing")
+        assertEquals(hd, easy(uhd, hd, weak = true))
+        assertEquals(uhd, easy(uhd, hd, weak = false))
+    }
+
+    @Test
+    fun `easy weak box ranks 2160p above 720p`() {
+        val uhd = stream("Webshare", url = "https://x/4k", name = "2160p CZ dabing")
+        val sd = stream("Webshare", url = "https://x/sd", name = "720p CZ dabing")
+        assertEquals(uhd, easy(sd, uhd, weak = true))
+    }
 
     @Test
     fun `easy picks webshare dub over aiostreams dub`() {
