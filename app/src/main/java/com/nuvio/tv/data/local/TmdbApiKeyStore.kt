@@ -15,9 +15,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.runBlocking
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -37,6 +39,11 @@ class TmdbApiKeyStore @Inject constructor(
     private val dataStore = context.tmdbApiKeyDataStore
     private val key = stringPreferencesKey("tmdb_user_api_key")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    init {
+        // One tiny local read so the key is in place before any TMDB request can be made at startup.
+        TmdbApiKeyProvider.userKey = runBlocking { dataStore.data.first()[key].orEmpty() }
+    }
 
     val userKey: StateFlow<String> = dataStore.data
         .map { it[key].orEmpty() }

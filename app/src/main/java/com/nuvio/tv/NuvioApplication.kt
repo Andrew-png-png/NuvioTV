@@ -36,6 +36,7 @@ import com.nuvio.tv.core.sync.androidtv.AndroidTvChannelSyncService
 import com.nuvio.tv.core.network.IPv4FirstDns
 import com.nuvio.tv.core.network.NoDelaySocketFactory
 import com.nuvio.tv.core.network.imageConnectivityChecker
+import com.nuvio.tv.data.local.TmdbApiKeyStore
 import com.nuvio.tv.data.local.ImagePerformancePreferences
 import com.nuvio.tv.data.local.SentrySettingsDataStore
 import com.nuvio.tv.data.mediaserver.ServerUserStateProjection
@@ -61,7 +62,7 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
 
     @Inject lateinit var androidTvChannelSyncService: Lazy<AndroidTvChannelSyncService>
     @Inject lateinit var sentrySettingsDataStore: SentrySettingsDataStore
-    @Inject lateinit var tmdbApiKeyStore: com.nuvio.tv.data.local.TmdbApiKeyStore // injected so the user key is loaded at startup
+    @Inject lateinit var tmdbApiKeyStore: TmdbApiKeyStore // injected so the user key is loaded at startup
     @Inject lateinit var imagePerformancePreferences: ImagePerformancePreferences
     @Inject lateinit var simklAnimeIdPreferenceHolder: SimklAnimeIdPreferenceHolder
     @Inject lateinit var serverUserStateProjection: Lazy<ServerUserStateProjection>

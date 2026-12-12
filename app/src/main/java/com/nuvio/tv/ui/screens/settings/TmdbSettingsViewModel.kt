@@ -2,6 +2,7 @@ package com.nuvio.tv.ui.screens.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nuvio.tv.core.tmdb.TmdbMetadataService
 import com.nuvio.tv.data.local.TmdbApiKeyStore
 import com.nuvio.tv.data.local.TmdbSettingsDataStore
 import com.nuvio.tv.data.local.ContinueWatchingEnrichmentCache
@@ -21,6 +22,7 @@ import javax.inject.Inject
 class TmdbSettingsViewModel @Inject constructor(
     private val dataStore: TmdbSettingsDataStore,
     private val apiKeyStore: TmdbApiKeyStore,
+    private val tmdbMetadataService: TmdbMetadataService,
     private val trailerService: TrailerService,
     private val metaRepository: MetaRepository,
     private val cwEnrichmentCache: ContinueWatchingEnrichmentCache
@@ -45,7 +47,10 @@ class TmdbSettingsViewModel @Inject constructor(
 
     fun onEvent(event: TmdbSettingsEvent) {
         when (event) {
-            is TmdbSettingsEvent.SetApiKey -> update { apiKeyStore.setUserKey(event.key) }
+            is TmdbSettingsEvent.SetApiKey -> update {
+                apiKeyStore.setUserKey(event.key)
+                tmdbMetadataService.clearCaches()
+            }
             is TmdbSettingsEvent.ToggleEnabled -> update { dataStore.setEnabled(event.enabled) }
             is TmdbSettingsEvent.ToggleModernHomeEnabled -> {
                 update { dataStore.setModernHomeEnabled(event.enabled) }

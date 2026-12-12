@@ -458,6 +458,7 @@ class PluginRuntime @Inject constructor() {
                 val settingsJson = gson.toJson(scraperSettings)
                 function("__get_scraper_id") { scraperId }
                 function("__get_scraper_settings") { settingsJson }
+                // Plugins have always received the TMDB key (the build key before, the effective key now); intentional.
                 function("__get_tmdb_api_key") { com.nuvio.tv.core.tmdb.TmdbApiKeyProvider.current() }
 
                 val polyfillBytecode = getCompiledPolyfillBytecode(this)

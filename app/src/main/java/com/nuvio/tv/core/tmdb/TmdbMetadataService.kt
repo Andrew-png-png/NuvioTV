@@ -65,6 +65,12 @@ class TmdbMetadataService(
     private val entityRailCache = ConcurrentHashMap<String, List<MetaPreview>>()
     private val entityBrowseCache = ConcurrentHashMap<String, TmdbEntityBrowseData>()
 
+    /** Drops cached TMDB results; called when the user key changes so earlier keyless misses are retried. */
+    fun clearCaches() {
+        enrichmentCache.clear(); episodeCache.clear(); personCache.clear(); moreLikeThisCache.clear()
+        entityHeaderCache.clear(); entityRailCache.clear(); entityBrowseCache.clear(); collectionCache.clear()
+    }
+
     /** The original title from an enrichment that is already in memory; TMDB is not asked. */
     fun cachedOriginalTitle(tmdbId: String, contentType: ContentType): String? {
         val prefix = "$tmdbId:${contentType.name}:"
@@ -494,7 +500,7 @@ class TmdbMetadataService(
                     alternativeTitles = altTitles,
                     trailers = trailers
                 )
-                enrichmentCache[cacheKey] = enrichment
+                if (details != null) enrichmentCache[cacheKey] = enrichment // no details = failed or keyless fetch, retry next time
                 requestDeferred.complete(enrichment)
                 enrichment
             } catch (e: CancellationException) {
@@ -777,7 +783,7 @@ class TmdbMetadataService(
                 }.awaitAll().filterNotNull()
             }
 
-            moreLikeThisCache[cacheKey] = items
+            if (items.isNotEmpty()) moreLikeThisCache[cacheKey] = items
             items
         } catch (e: Exception) {
             Log.w(TAG, "Failed to fetch recommendations for $tmdbId: ${e.message}")
@@ -878,7 +884,7 @@ class TmdbMetadataService(
                 name = resolvedCollectionName,
                 items = items
             )
-            collectionCache[cacheKey] = collection
+            if (items.isNotEmpty()) collectionCache[cacheKey] = collection
             collection
         } catch (e: Exception) {
             Log.w(TAG, "Failed to fetch collection for $collectionId: ${e.message}")
@@ -946,7 +952,7 @@ class TmdbMetadataService(
             ),
             rails = rails
         )
-        entityBrowseCache[cacheKey] = data
+        if (rails.isNotEmpty()) entityBrowseCache[cacheKey] = data
         data
     }
 

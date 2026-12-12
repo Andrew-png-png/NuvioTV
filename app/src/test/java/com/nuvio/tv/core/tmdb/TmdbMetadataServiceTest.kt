@@ -83,6 +83,31 @@ class TmdbMetadataServiceTest {
     }
 
     @Test
+    fun `fetchEnrichment does not cache a failed details call`() = runTest {
+        val api = mockk<TmdbApi>()
+        val good = TmdbDetailsResponse(
+            id = 11,
+            productionCompanies = listOf(TmdbCompany(id = 5, name = "Acme", logoPath = null))
+        )
+        coEvery { api.getMovieDetails(any(), any(), any()) } returnsMany listOf(
+            Response.error(401, okhttp3.ResponseBody.create(null, "")),
+            Response.success(good)
+        )
+        coEvery { api.getMovieCredits(any(), any(), any()) } returns Response.success(TmdbCreditsResponse())
+        coEvery { api.getMovieImages(any(), any(), any()) } returns Response.success(TmdbImagesResponse())
+        coEvery { api.getMovieReleaseDates(any(), any()) } returns Response.success(TmdbMovieReleaseDatesResponse())
+        coEvery { api.getMovieVideos(any(), any(), any()) } returns Response.success(TmdbVideosResponse(id = 11))
+        coEvery { api.getMovieAlternativeTitles(any(), any()) } returns Response.success(null)
+
+        val service = TmdbMetadataService(api)
+        service.fetchEnrichment("11", ContentType.MOVIE, "en")
+        val second = service.fetchEnrichment("11", ContentType.MOVIE, "en")
+
+        assertEquals(5, second?.productionCompanies?.firstOrNull()?.tmdbId)
+        coVerify(exactly = 2) { api.getMovieDetails(any(), any(), any()) }
+    }
+
+    @Test
     fun `fetchEnrichment formats ongoing tv release range`() = runTest {
         val api = mockk<TmdbApi>()
         coEvery { api.getTvDetails(any(), any(), any()) } returns Response.success(
