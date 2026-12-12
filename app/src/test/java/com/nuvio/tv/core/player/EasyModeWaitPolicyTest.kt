@@ -11,24 +11,24 @@ class EasyModeWaitPolicyTest {
     private val installed = setOf("Webshare", "AIOStreams", "Cinemeta")
 
     @Test
-    fun tier1PlayableWithoutBingePicksNow() {
-        assertTrue(EasyModeWaitPolicy.canPickNow(listOf(webshareTier1()), installed, false))
+    fun playableDubWithoutBingePicksNow() {
+        assertTrue(EasyModeWaitPolicy.canPickNow(listOf(webshareDub()), installed, false))
     }
 
     @Test
-    fun tier1WithBingePreferenceWaitsForBothAddons() {
-        assertFalse(EasyModeWaitPolicy.canPickNow(listOf(webshareTier1()), installed, true))
-        assertTrue(EasyModeWaitPolicy.canPickNow(listOf(webshareTier1(), group("AIOStreams")), installed, true))
+    fun dubWithBingePreferenceWaitsForBothAddons() {
+        assertFalse(EasyModeWaitPolicy.canPickNow(listOf(webshareDub()), installed, true))
+        assertTrue(EasyModeWaitPolicy.canPickNow(listOf(webshareDub(), group("AIOStreams")), installed, true))
     }
 
     @Test
-    fun tier1NotPlayableDoesNotShortCircuit() {
+    fun unplayableDubDoesNotShortCircuit() {
         val unplayable = group("Webshare", stream("Webshare", "Film 1080p CZ Dabing", url = null))
         assertFalse(EasyModeWaitPolicy.canPickNow(listOf(unplayable), installed, false))
     }
 
     @Test
-    fun bothAddonsReceivedWithoutTier1PicksNow() {
+    fun bothAddonsReceivedWithoutDubPicksNow() {
         val groups = listOf(group("Webshare", stream("Webshare", "Film 720p")), group("AIOStreams"))
         assertTrue(EasyModeWaitPolicy.canPickNow(groups, installed, false))
     }
@@ -44,6 +44,24 @@ class EasyModeWaitPolicyTest {
     }
 
     @Test
+    fun aioStreamsDubPicksAtOnce() {
+        val g = group("AIOStreams", stream("AIOStreams", "Film 1080p CZ Dabing"))
+        assertTrue(EasyModeWaitPolicy.canPickNow(listOf(g), installed, false))
+    }
+
+    @Test
+    fun otherAddonDubPicksAtOnce() {
+        val g = group("Cinemeta", stream("Cinemeta", "Film 1080p CZ Dabing"))
+        assertTrue(EasyModeWaitPolicy.canPickNow(listOf(g), installed, false))
+    }
+
+    @Test
+    fun subsOnlyDoesNotPickEarly() {
+        val g = group("AIOStreams", stream("AIOStreams", "Film 1080p CZ Titulky"))
+        assertFalse(EasyModeWaitPolicy.canPickNow(listOf(g), setOf("Webshare", "AIOStreams"), false))
+    }
+
+    @Test
     fun nothingInstalledDoesNotPickEarly() {
         assertFalse(EasyModeWaitPolicy.canPickNow(listOf(group("Cinemeta")), setOf("Cinemeta"), false))
     }
@@ -53,7 +71,7 @@ class EasyModeWaitPolicyTest {
         assertTrue(EasyModeWaitPolicy.canPickNow(listOf(group("WEBSHARE.cz")), setOf("WebShare.cz"), false))
     }
 
-    private fun webshareTier1() = group("Webshare", stream("Webshare", "Film 1080p CZ Dabing"))
+    private fun webshareDub() = group("Webshare", stream("Webshare", "Film 1080p CZ Dabing"))
 
     private fun group(addon: String, vararg streams: Stream) = AddonStreams(addon, null, streams.toList())
 

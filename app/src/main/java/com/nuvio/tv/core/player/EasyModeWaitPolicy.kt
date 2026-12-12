@@ -7,7 +7,13 @@ import com.nuvio.tv.domain.model.AddonStreams
 object EasyModeWaitPolicy {
     const val MAX_WAIT_MS = 15_000L
 
-    /** True when EASY may pick now from the streams received so far. */
+    /** Tiers 1, 2 and 4: playable 1080p+ Czech/Slovak dub from any addon. */
+    private val EARLY_TIERS = setOf(1, 2, 4)
+
+    /**
+     * True when EASY may pick now from the streams received so far: a playable good Czech/Slovak
+     * dub arrived (unless a binge preference is active), or every installed Webshare/AIOStreams answered.
+     */
     fun canPickNow(
         received: List<AddonStreams>,
         installedAddonNames: Set<String>,
@@ -19,7 +25,7 @@ object EasyModeWaitPolicy {
         if (watched.isNotEmpty() && watched.all { answered(it) }) return true
         if (bingePreferenceActive) return false
         return received.any { group ->
-            group.streams.any { EasyModeStreamClassifier.tier(it) == 1 && StreamAutoPlaySelector.isPlayable(it) }
+            group.streams.any { EasyModeStreamClassifier.tier(it) in EARLY_TIERS && StreamAutoPlaySelector.isPlayable(it) }
         }
     }
 }
