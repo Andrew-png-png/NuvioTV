@@ -165,7 +165,7 @@ object StreamAutoPlaySelector {
             StreamAutoPlayMode.MANUAL -> null
             StreamAutoPlayMode.FIRST_STREAM -> candidateStreams.firstOrNull { isPlayable(it) }
             StreamAutoPlayMode.EASY -> candidateStreams.withIndex()
-                .map { Triple(it, EasyModeStreamClassifier.tier(it.value), EasyModeStreamClassifier.facts(it.value).resolution) }
+                .map { val f = EasyModeStreamClassifier.facts(it.value); Triple(it, EasyModeStreamClassifier.tier(f), f.resolution) }
                 .sortedWith(compareBy({ it.second }, { -it.third }, { it.first.index }))
                 .map { it.first.value }
                 .firstOrNull { isPlayable(it) }

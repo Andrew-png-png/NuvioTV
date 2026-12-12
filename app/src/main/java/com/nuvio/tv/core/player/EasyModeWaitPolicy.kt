@@ -25,7 +25,7 @@ object EasyModeWaitPolicy {
         if (watched.isNotEmpty() && watched.all { answered(it) }) return true
         if (bingePreferenceActive) return false
         return received.any { group ->
-            group.streams.any { EasyModeStreamClassifier.tier(it) in EARLY_TIERS && StreamAutoPlaySelector.isPlayable(it) }
+            group.streams.any { EasyModeStreamClassifier.tier(EasyModeStreamClassifier.facts(it)) in EARLY_TIERS && StreamAutoPlaySelector.isPlayable(it) }
         }
     }
 }

@@ -18,6 +18,8 @@ object EasyModeStreamClassifier {
     private val SEGMENT = Regex("[\\[\\]()|\\n]")
     private val NON_LETTER = Regex("[^\\p{L}]+")
     private val WHITESPACE = Regex("\\s+")
+    // Resolution only; needs a p/i suffix or 4k/uhd so sizes like "1080 MB" are not read as resolution.
+    private val RESOLUTION = Regex("(?<![0-9])(?:(2160|1440|1080|720|576|480|360)[pi]|(4k|uhd))(?![0-9a-z])", RegexOption.IGNORE_CASE)
     private val FLAGS = listOf("🇨🇿", "🇸🇰")
 
     fun facts(stream: Stream): Facts {
@@ -50,15 +52,16 @@ object EasyModeStreamClassifier {
 
         // qualityValue is pixel height (2160/1080/...; -1 unknown), see StreamRepositoryImpl.parseQualityValue.
         val resolution = maxOf(
-            text.lines().maxOfOrNull { StreamRankingFacts.parse(it).resolution } ?: 0,
+            RESOLUTION.findAll(text).maxOfOrNull { it.groupValues[1].toIntOrNull() ?: 2160 } ?: 0,
             stream.qualityValue.coerceAtLeast(0)
         )
         val addon = stream.addonName.lowercase()
         return Facts("webshare" in addon, "aiostreams" in addon, audio, subs, resolution)
     }
 
-    fun tier(stream: Stream): Int {
-        val f = facts(stream)
+    fun tier(stream: Stream): Int = tier(facts(stream))
+
+    fun tier(f: Facts): Int {
         val good = f.resolution >= 1080
         return when {
             good && f.isWebshare && f.hasCzSkAudio -> 1

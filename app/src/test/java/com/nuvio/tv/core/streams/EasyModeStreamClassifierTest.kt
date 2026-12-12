@@ -117,4 +117,10 @@ class EasyModeStreamClassifierTest {
         },
         addonName = addonName, addonLogo = null, qualityValue = qualityValue
     )
+
+    @Test
+    fun fileSizeIsNotResolution() {
+        assertEquals(0, EasyModeStreamClassifier.facts(stream("Torrentio", title = "Film.mkv", description = "1080 MB 720 MB")).resolution)
+        assertEquals(480, EasyModeStreamClassifier.facts(stream("Torrentio", title = "Film.480p.mkv", description = "1080 MB")).resolution)
+    }
 }
