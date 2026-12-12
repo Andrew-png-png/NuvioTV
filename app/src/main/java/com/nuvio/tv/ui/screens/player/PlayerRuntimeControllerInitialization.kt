@@ -1733,40 +1733,38 @@ internal fun PlayerRuntimeController.initializePlayer(
 
                         // Re-creating the player clears the per-recovery flags below, so one source failing
                         // the same way every time was re-prepared forever. Cap it, then fall back or show the error.
-                        if (!sameSourceRetries.mayRetry(
-                                currentStreamUrl,
-                                "${error.errorCode}/${error.findInvalidResponseCodeException()?.responseCode}"
-                            )
-                        ) {
-                            showErrorUnlessSourceFallback(detailedError)
-                            return
-                        }
+                        // Once given up, only the same-source re-prepare steps are skipped; failover, server
+                        // fallback, next stream, source fallback and the error tail still run.
+                        val gaveUp = !sameSourceRetries.mayRetry(
+                            currentStreamUrl,
+                            "${error.errorCode}/${error.findInvalidResponseCodeException()?.responseCode}"
+                        )
 
                         val timeoutError = error.findCause<SocketTimeoutException>()
-                        if (timeoutError != null && timeoutRecoveryAttempts < PlayerRuntimeController.MAX_TIMEOUT_RECOVERY_ATTEMPTS) {
+                        if (!gaveUp && timeoutError != null && timeoutRecoveryAttempts < PlayerRuntimeController.MAX_TIMEOUT_RECOVERY_ATTEMPTS) {
                             retryCurrentStreamAfterTimeout(currentPosition)
                             return
                         }
 
-                        if (error.isUnexpectedLoaderNullPointer() && !hasRetriedCurrentStreamAfterUnexpectedNpe) {
+                        if (!gaveUp && error.isUnexpectedLoaderNullPointer() && !hasRetriedCurrentStreamAfterUnexpectedNpe) {
                             hasRetriedCurrentStreamAfterUnexpectedNpe = true
                             retryCurrentStreamAfterUnexpectedNpe(currentPosition)
                             return
                         }
 
-                        if (error.isMediaPeriodHolderStateCrash() && !hasRetriedCurrentStreamAfterMediaPeriodHolderCrash) {
+                        if (!gaveUp && error.isMediaPeriodHolderStateCrash() && !hasRetriedCurrentStreamAfterMediaPeriodHolderCrash) {
                             hasRetriedCurrentStreamAfterMediaPeriodHolderCrash = true
                             retryCurrentStreamAfterMediaPeriodHolderCrash(currentPosition)
                             return
                         }
 
                         val responseCode = (error.cause as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException)?.responseCode
-                        if (responseCode == 416 && !hasRetriedCurrentStreamAfter416) {
+                        if (!gaveUp && responseCode == 416 && !hasRetriedCurrentStreamAfter416) {
                             retryCurrentStreamFromStartAfter416()
                             return
                         }
 
-                        if (tryParsingErrorProbeFallback(
+                        if (!gaveUp && tryParsingErrorProbeFallback(
                             error = error,
                             detailedError = detailedError,
                             allowEngineFailover = allowEngineFailover,
@@ -1788,7 +1786,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                         if (!audioDrmFailure && !permanentUsenetFailure && maybeAutoSwitchInternalPlayerOnStartupError(detailedError = detailedError, allowEngineFailover = allowEngineFailover)) {
                             return
                         }
-                        if (attemptAutoRetry(error, detailedError)) {
+                        if (!gaveUp && attemptAutoRetry(error, detailedError)) {
                             return
                         }
                         if (tryServerFallback()) {

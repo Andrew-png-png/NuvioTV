@@ -28,25 +28,36 @@ private const val STABLE_PROGRESS_RESET_DELAY_MS = 5_000L
 internal class SameSourceRetryTracker(private val maxRetries: Int = MAX_SAME_SOURCE_RETRIES) {
     private var key: String? = null
     private var failures = 0
+    private var urlTotal = 0
+    private var urlOfTotal: String? = null
 
     /** True while this failure may still be retried on the same source; false once it must give up. */
     fun mayRetry(url: String, errorKey: String): Boolean {
+        // Alternating errors on one url must not dodge the cap.
+        if (url != urlOfTotal) {
+            urlOfTotal = url
+            urlTotal = 0
+        }
+        urlTotal++
         val k = "$url|$errorKey"
         if (k != key) {
             key = k
             failures = 0
         }
         failures++
-        return failures <= maxRetries
+        return failures <= maxRetries && urlTotal <= MAX_TOTAL_PER_URL
     }
 
     fun reset() {
         key = null
         failures = 0
+        urlTotal = 0
+        urlOfTotal = null
     }
 
     companion object {
         const val MAX_SAME_SOURCE_RETRIES = 2
+        const val MAX_TOTAL_PER_URL = 4
     }
 }
 
