@@ -82,6 +82,11 @@ import com.nuvio.tv.ui.components.SynopsisDescription
 import com.nuvio.tv.ui.theme.NuvioTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
+import kotlin.math.roundToInt
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Visibility
@@ -116,6 +121,7 @@ fun HeroContentSection(
     onToggleMovieWatched: () -> Unit,
     ratingState: TrackingRatingState = TrackingRatingState(),
     onRateClick: () -> Unit = {},
+    onRatePreset: (Int?) -> Unit = {},
     trailerAvailable: Boolean = false,
     onTrailerClick: () -> Unit = {},
     showRandomEpisodeButton: Boolean = false,
@@ -319,6 +325,27 @@ fun HeroContentSection(
                             RatingActionButton(
                                 rating = ratingState.rating,
                                 onClick = onRateClick,
+                                onFocused = onHeroActionFocused
+                            )
+                            val likeHeart = LikeHeartState.from(ratingState.rating?.roundToInt())
+                            ActionIconButton(
+                                icon = if (likeHeart.likeLit) Icons.Default.ThumbUp else Icons.Outlined.ThumbUp,
+                                contentDescription = stringResource(R.string.rating_like),
+                                onClick = { onRatePreset(nextRating(LikeHeartButton.Like, ratingState.rating?.roundToInt())) },
+                                selected = likeHeart.likeLit,
+                                toggleable = true,
+                                selectedContainerColor = Color.White,
+                                selectedContentColor = Color.Black,
+                                onFocused = onHeroActionFocused
+                            )
+                            ActionIconButton(
+                                icon = if (likeHeart.heartLit) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                contentDescription = stringResource(R.string.rating_love),
+                                onClick = { onRatePreset(nextRating(LikeHeartButton.Heart, ratingState.rating?.roundToInt())) },
+                                selected = likeHeart.heartLit,
+                                toggleable = true,
+                                selectedContainerColor = Color.White,
+                                selectedContentColor = Color.Black,
                                 onFocused = onHeroActionFocused
                             )
                         }

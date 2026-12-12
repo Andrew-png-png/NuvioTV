@@ -17,4 +17,6 @@
     <string name="tracking_ratings_simkl_description">Hodnoťte filmy a seriály. Pokud ohodnotíte titul, který není ve vašich seznamech Simkl, automaticky se do nich přidá.</string>
     <string name="tracking_ratings_mdblist_description">Hodnoťte filmy, seriály a epizody.</string>
     <string name="tracking_ratings_trakt_description">Hodnoťte filmy, seriály a epizody.</string>
+    <string name="rating_like">Líbí se mi</string>
+    <string name="rating_love">Miluji</string>
 </resources>

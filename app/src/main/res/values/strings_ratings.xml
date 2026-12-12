@@ -17,4 +17,6 @@
     <string name="tracking_ratings_simkl_description">Rate movies and shows. Rating a title that isn\'t in your Simkl lists adds it to them.</string>
     <string name="tracking_ratings_mdblist_description">Rate movies, shows and episodes.</string>
     <string name="tracking_ratings_trakt_description">Rate movies, shows and episodes.</string>
+    <string name="rating_like">Like</string>
+    <string name="rating_love">Love</string>
 </resources>
