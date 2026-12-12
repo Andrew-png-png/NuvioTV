@@ -886,7 +886,7 @@ class StreamScreenViewModel @Inject constructor(
                                     bingePreferenceActive = persistedBingeGroup != null
                                 )
                             ) {
-                                // Easy Mode: Webshare/AIOStreams answered (or a tier-1 stream
+                                // Easy Mode: Webshare/AIOStreams answered (or a good Czech/Slovak dub (tier 1, 2 or 4)
                                 // arrived), no need to wait for the 15 s cap.
                                 applySuccess(result.data, isAllLoaded = true)
                                 if (resolvedAutoPlayTarget) autoSelectTriggered = true
