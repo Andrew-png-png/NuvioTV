@@ -583,6 +583,13 @@ class StreamAutoPlaySelectorTest {
     )
 
     @Test
+    fun `easy skips a placeholder-marked stream even when it ranks best`() {
+        val bad = stream("Webshare", url = "https://x/bad", name = "[StremThru] No Matching File 1080p CZ dabing")
+        val ok = stream("Other", url = "https://x/ok", name = "720p")
+        assertEquals(ok, easy(bad, ok))
+    }
+
+    @Test
     fun `easy weak box prefers 1080p over 2160p in the same tier`() {
         val uhd = stream("Webshare", url = "https://x/4k", name = "2160p CZ dabing")
         val hd = stream("Webshare", url = "https://x/hd", name = "1080p CZ dabing")

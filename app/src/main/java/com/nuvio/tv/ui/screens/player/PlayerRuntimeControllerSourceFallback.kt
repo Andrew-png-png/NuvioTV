@@ -4,6 +4,7 @@ import android.util.Log
 import com.nuvio.tv.R
 import com.nuvio.tv.core.debrid.DirectDebridPlayableResult
 import com.nuvio.tv.core.player.StreamAutoPlaySelector
+import com.nuvio.tv.core.streams.PlaceholderClip
 import com.nuvio.tv.data.local.PlayerSettings
 import com.nuvio.tv.domain.model.Stream
 import kotlinx.coroutines.delay
@@ -75,10 +76,13 @@ internal fun PlayerRuntimeController.showErrorUnlessSourceFallback(errorMessage:
  *
  * Returns `true` when a fallback was started and the error must not be shown yet.
  */
-internal fun PlayerRuntimeController.tryFallbackToNextSourceAfterError(errorMessage: String): Boolean {
+internal fun PlayerRuntimeController.tryFallbackToNextSourceAfterError(
+    errorMessage: String,
+    allowAfterFirstFrame: Boolean = false
+): Boolean {
     if (sourceFallbackJob?.isActive == true) return true
     if (!streamAutoPlayFallbackActive || autoSwitchInternalPlayerOnErrorEnabled) return false
-    if (hasRenderedFirstFrame && !tunneledFirstFrameAssumed) return false
+    if (!allowAfterFirstFrame && hasRenderedFirstFrame && !tunneledFirstFrameAssumed) return false
     val failedUrl = currentStreamUrl
     if (failedUrl.isBlank() || failedUrl != autoSelectedSourceUrl) return false
     if (sourceFallbackAttempts >= streamAutoPlayFallbackMaxSources) {
@@ -188,3 +192,16 @@ internal fun Stream.sourceFallbackKey(): String =
     getEffectiveInfoHash()?.lowercase()?.let { hash -> "torrent:$addonName:$hash:${getEffectiveFileIdx() ?: -1}" }
         ?: getStreamUrl()?.let { url -> "url:$url" }
         ?: "meta:$addonName:${name.orEmpty()}:${description.orEmpty()}"
+
+/** A clip under a minute is a debrid placeholder, so it counts as a failed source. Checked once per stream. */
+internal fun PlayerRuntimeController.checkPlaceholderClip(durationMs: Long, isLive: Boolean) {
+    val url = currentStreamUrl
+    if (url.isBlank() || url == placeholderCheckedUrl) return
+    if (!PlaceholderClip.isShortClip(durationMs, isLive, streamAutoPlayFallbackActive)) return
+    placeholderCheckedUrl = url
+    // A real short film also lands here once; fallback then needs a next source and gives up on its own.
+    tryFallbackToNextSourceAfterError(
+        context.getString(R.string.player_error_source_placeholder_clip),
+        allowAfterFirstFrame = true
+    )
+}

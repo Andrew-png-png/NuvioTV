@@ -3478,6 +3478,7 @@
     <string name="autoplay_fallback_startup_timeout_value">%1$ds</string>
     <string name="autoplay_fallback_next_source_blocked_by_engine_switch">Ak to chcete použiť, vypnite automatické prepínanie enginu pri chybe spustenia.</string>
     <string name="player_error_source_startup_timeout">Zdroj sa nespustil do %1$d sekúnd.</string>
+    <string name="player_error_source_placeholder_clip">Zdroj je len krátky zástupný klip.</string>
     <string name="playback_release_decoder_on_background">Uvoľniť dekodér na pozadí</string>
     <string name="playback_release_decoder_on_background_sub">Uvoľniť video dekodér, keď sa Nuvio presunie na pozadie. Zapnite, ak prehrávanie zlyhá s chybou dekodéra po návrate do aplikácie. Prehrávač sa po návrate znova načítava, a to aj po šetriči obrazovky.</string>
     <string name="playback_chapter_title_title">Zobrazovať názov kapitoly</string>
