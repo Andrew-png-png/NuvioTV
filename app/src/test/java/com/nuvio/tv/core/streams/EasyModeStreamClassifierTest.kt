@@ -69,9 +69,28 @@ class EasyModeStreamClassifierTest {
 
     @Test
     fun wholeTokensOnly() {
-        val f = EasyModeStreamClassifier.facts(stream("Torrentio", title = "Movie.Disk.Rusk.1080p"))
+        val f = EasyModeStreamClassifier.facts(stream("Torrentio", title = "Movie.Disk.Rusk.dabing.1080p"))
         assertFalse(f.hasCzSkAudio)
         assertFalse(f.hasCzSkSubs)
+    }
+
+    @Test
+    fun webshareSubsOnlyIsTier5() {
+        val s = stream("Webshare", name = "Webshare\n1080p", description = "Film.mkv [CZ Titulky]\n2 GB · 👍 0 · EN")
+        val f = EasyModeStreamClassifier.facts(s)
+        assertFalse(f.hasCzSkAudio)
+        assertTrue(f.hasCzSkSubs)
+        assertEquals(5, EasyModeStreamClassifier.tier(s))
+    }
+
+    @Test
+    fun slovakOnlyDub() {
+        assertTrue(EasyModeStreamClassifier.facts(stream("Webshare", title = "Film [SK Dabing] 1080p")).hasCzSkAudio)
+    }
+
+    @Test
+    fun slashListAfterSubsLabelIsNotAudio() {
+        assertFalse(EasyModeStreamClassifier.facts(stream("Webshare", title = "Film 1080p Subs: CZ/EN")).hasCzSkAudio)
     }
 
     @Test

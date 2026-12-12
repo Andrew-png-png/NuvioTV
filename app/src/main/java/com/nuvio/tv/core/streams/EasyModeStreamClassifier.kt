@@ -17,6 +17,7 @@ object EasyModeStreamClassifier {
     private val SUBS = setOf("titulky", "tit", "subs", "sub")
     private val SEGMENT = Regex("[\\[\\]()|\\n]")
     private val NON_LETTER = Regex("[^\\p{L}]+")
+    private val WHITESPACE = Regex("\\s+")
     private val FLAGS = listOf("🇨🇿", "🇸🇰")
 
     fun facts(stream: Stream): Facts {
@@ -39,7 +40,12 @@ object EasyModeStreamClassifier {
             if (tokens.any { it in SUBS }) subs = true
         }
         // Language list such as "EN/CZ".
-        if (text.split(Regex("\\s+")).any { w -> '/' in w && w.lowercase().split(NON_LETTER).any { it in LANG } }) audio = true
+        // A list right after a "Subs"/"Titulky" label is subtitles, not audio.
+        val words = text.split(WHITESPACE)
+        if (words.withIndex().any { (i, w) ->
+                '/' in w && w.lowercase().split(NON_LETTER).any { it in LANG } &&
+                    words.getOrNull(i - 1)?.lowercase()?.split(NON_LETTER)?.none { it in SUBS } != false
+            }) audio = true
 
         // qualityValue is pixel height (2160/1080/...; -1 unknown), see StreamRepositoryImpl.parseQualityValue.
         val resolution = maxOf(
