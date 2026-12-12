@@ -1,0 +1,66 @@
+package com.nuvio.tv.core.streams
+
+import com.nuvio.tv.domain.model.Stream
+
+/** Classifies a stream into Easy Mode tiers (1 best .. 7) by Czech/Slovak audio, subtitles and resolution. */
+object EasyModeStreamClassifier {
+    data class Facts(
+        val isWebshare: Boolean,
+        val isAioStreams: Boolean,
+        val hasCzSkAudio: Boolean,
+        val hasCzSkSubs: Boolean,
+        val resolution: Int
+    )
+
+    private val LANG = setOf("cz", "sk", "cs")
+    private val DUB = setOf("dabing", "dab", "dub")
+    private val SUBS = setOf("titulky", "tit", "subs", "sub")
+    private val SEGMENT = Regex("[\\[\\]()|\\n]")
+    private val NON_LETTER = Regex("[^\\p{L}]+")
+    private val FLAGS = listOf("🇨🇿", "🇸🇰")
+
+    fun facts(stream: Stream): Facts {
+        val text = listOfNotNull(stream.name, stream.title, stream.description, stream.behaviorHints?.filename)
+            .joinToString("\n")
+        var audio = false
+        var subs = false
+
+        // shortcut: AIOStreams rule relies on the owner's formatter (flags, 📝 before subtitle flags); upgrade if family configs differ.
+        if (FLAGS.any { it in text }) {
+            val audioPart = text.substringBefore("📝")
+            val subsPart = if ("📝" in text) text.substringAfter("📝") else ""
+            audio = FLAGS.any { it in audioPart }
+            subs = FLAGS.any { it in subsPart }
+        }
+        for (segment in text.split(SEGMENT)) {
+            val tokens = segment.lowercase().split(NON_LETTER).filter { it.isNotEmpty() }.toSet()
+            if (tokens.none { it in LANG }) continue
+            if (tokens.any { it in DUB }) audio = true
+            if (tokens.any { it in SUBS }) subs = true
+        }
+        // Language list such as "EN/CZ".
+        if (text.split(Regex("\\s+")).any { w -> '/' in w && w.lowercase().split(NON_LETTER).any { it in LANG } }) audio = true
+
+        // qualityValue is pixel height (2160/1080/...; -1 unknown), see StreamRepositoryImpl.parseQualityValue.
+        val resolution = maxOf(
+            text.lines().maxOfOrNull { StreamRankingFacts.parse(it).resolution } ?: 0,
+            stream.qualityValue.coerceAtLeast(0)
+        )
+        val addon = stream.addonName.lowercase()
+        return Facts("webshare" in addon, "aiostreams" in addon, audio, subs, resolution)
+    }
+
+    fun tier(stream: Stream): Int {
+        val f = facts(stream)
+        val good = f.resolution >= 1080
+        return when {
+            good && f.isWebshare && f.hasCzSkAudio -> 1
+            good && f.isAioStreams && f.hasCzSkAudio -> 2
+            good && f.isAioStreams && f.hasCzSkSubs -> 3
+            good && f.hasCzSkAudio -> 4
+            good -> 5
+            f.hasCzSkAudio -> 6
+            else -> 7
+        }
+    }
+}
