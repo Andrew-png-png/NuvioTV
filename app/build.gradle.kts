@@ -141,6 +141,7 @@ android {
         targetSdk = 36
         versionCode = 1085
         versionName = "1.2.0-beta.6"
+        manifestPlaceholders["appLabel"] = "@string/app_name"
 
         buildConfigField("String", "PARENTAL_GUIDE_API_URL", "\"${localProperties.getProperty("PARENTAL_GUIDE_API_URL", "")}\"")
         buildConfigField("String", "INTRODB_API_URL", "\"${localProperties.getProperty("INTRODB_API_URL", "")}\"")
@@ -372,6 +373,11 @@ androidComponents {
     onVariants(selector().withBuildType("debug")) { variant ->
         val isPlaystore = variant.productFlavors.any { it.second == "playstore" }
         variant.applicationId.set(if (isPlaystore) "com.nuvio.appdebug" else "com.nuviodebug.com")
+    }
+    // Full release ships as its own app next to the official Nuvio.
+    onVariants(selector().withFlavor("distribution" to "full").withBuildType("release")) { variant ->
+        variant.applicationId.set("com.nuvioplus.tv")
+        variant.manifestPlaceholders.put("appLabel", "Nuvio+")
     }
     // Only the full flavor ships the in-app updater.
     onVariants(selector().withFlavor("distribution" to "full")) { variant ->

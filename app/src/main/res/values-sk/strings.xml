@@ -729,6 +729,8 @@
     <string name="autoplay_regex_title">Regex vzor</string>
     <string name="autoplay_no_items">Žiadne položky nie sú dostupné</string>
     <string name="autoplay_mode_manual_desc">Vždy zobraziť zoznam zdrojov a nechať ma vybrať.</string>
+    <string name="autoplay_mode_easy">Jednoduchý (česky/slovensky)</string>
+    <string name="autoplay_mode_easy_desc">Automaticky prehrá najlepší český alebo slovenský zdroj a pri zlyhaní skúsi ďalší.</string>
     <string name="autoplay_mode_first_desc">Automaticky prehrať prvý dostupný zdroj.</string>
     <string name="autoplay_mode_regex_desc">Prehrať prvý zdroj, ktorého text zodpovedá vášmu regex vzoru.</string>
     <string name="autoplay_scope_all_desc">Automatické prehrávanie môže používať nainštalované doplnky aj povolené pluginy.</string>
