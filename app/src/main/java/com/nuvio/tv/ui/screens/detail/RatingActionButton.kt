@@ -20,8 +20,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
+import androidx.compose.material.icons.rounded.ThumbUp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,6 +56,7 @@ import com.nuvio.tv.ui.theme.NuvioMotion
 import com.nuvio.tv.ui.theme.NuvioTheme
 import kotlin.math.PI
 import kotlin.math.sin
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -63,6 +66,7 @@ internal fun RatingActionButton(
     onFocused: () -> Unit = {}
 ) {
     val rated = rating != null
+    val likeHeart = LikeHeartState.from(rating?.roundToInt())
     val twirl = remember { Animatable(0f) }
     var shown by remember { mutableStateOf(rating) }
     var focused by remember { mutableStateOf(false) }
@@ -121,7 +125,12 @@ internal fun RatingActionButton(
             horizontalArrangement = Arrangement.Center
         ) {
             Icon(
-                imageVector = if (rated) Icons.Rounded.Star else Icons.Rounded.StarOutline,
+                imageVector = when {
+                    likeHeart.heartLit -> Icons.Rounded.Favorite
+                    likeHeart.likeLit -> Icons.Rounded.ThumbUp
+                    rated -> Icons.Rounded.Star
+                    else -> Icons.Rounded.StarOutline
+                },
                 contentDescription = null,
                 tint = if (rated && !focused) NuvioTheme.colors.Secondary else LocalContentColor.current,
                 modifier = Modifier

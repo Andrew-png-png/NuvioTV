@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -45,6 +46,7 @@ import com.nuvio.tv.core.tracking.TrackingProviderId
 import com.nuvio.tv.core.tracking.TrackingRatingState
 import com.nuvio.tv.core.tracking.TrackingRatings
 import com.nuvio.tv.ui.components.NuvioDialog
+import com.nuvio.tv.ui.screens.settings.SettingsChoiceChip
 import com.nuvio.tv.ui.screens.settings.SettingsDialogActionButton
 import com.nuvio.tv.ui.theme.NuvioTheme
 import java.util.Locale
@@ -95,10 +97,39 @@ internal fun RatingDialog(
                 )
             }
             Spacer(modifier = Modifier.height(20.dp))
+            val quickViewModel: RatingViewModel = hiltViewModel()
+            val likeHeart = LikeHeartState.from(state.rating?.roundToInt())
+            val likeFocusRequester = remember { FocusRequester() }
+            var quickSaving by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) { likeFocusRequester.requestFocusAfterFrames() }
+            fun quickRate(button: LikeHeartButton) {
+                if (quickSaving) return
+                quickSaving = true
+                quickViewModel.rate(media, nextRating(button, state.rating?.roundToInt()), state.provider) { onDismiss() }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                SettingsChoiceChip(
+                    label = stringResource(R.string.rating_like),
+                    selected = likeHeart.likeLit,
+                    onClick = { quickRate(LikeHeartButton.Like) },
+                    modifier = Modifier.weight(1f).focusRequester(likeFocusRequester)
+                )
+                SettingsChoiceChip(
+                    label = stringResource(R.string.rating_love),
+                    selected = likeHeart.heartLit,
+                    onClick = { quickRate(LikeHeartButton.Heart) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Spacer(modifier = Modifier.height(16.dp))
             RatingPanel(
                 media = media,
                 state = state,
-                onFinished = onDismiss
+                onFinished = onDismiss,
+                autoFocusStars = false
             )
         }
     }
@@ -110,6 +141,7 @@ internal fun RatingPanel(
     media: TrackingMediaReference,
     state: TrackingRatingState,
     onFinished: () -> Unit,
+    autoFocusStars: Boolean = true,
     modifier: Modifier = Modifier,
     viewModel: RatingViewModel = hiltViewModel()
 ) {
@@ -130,7 +162,7 @@ internal fun RatingPanel(
     }
 
     LaunchedEffect(Unit) {
-        starsFocusRequester.requestFocusAfterFrames()
+        if (autoFocusStars) starsFocusRequester.requestFocusAfterFrames()
     }
 
     Column(
