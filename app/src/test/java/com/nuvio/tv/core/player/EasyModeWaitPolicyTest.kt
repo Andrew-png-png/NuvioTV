@@ -43,6 +43,16 @@ class EasyModeWaitPolicyTest {
         assertTrue(EasyModeWaitPolicy.canPickNow(listOf(group("AIOStreams")), setOf("AIOStreams"), false))
     }
 
+    @Test
+    fun nothingInstalledDoesNotPickEarly() {
+        assertFalse(EasyModeWaitPolicy.canPickNow(listOf(group("Cinemeta")), setOf("Cinemeta"), false))
+    }
+
+    @Test
+    fun addonMatchingIsCaseInsensitive() {
+        assertTrue(EasyModeWaitPolicy.canPickNow(listOf(group("WEBSHARE.cz")), setOf("WebShare.cz"), false))
+    }
+
     private fun webshareTier1() = group("Webshare", stream("Webshare", "Film 1080p CZ Dabing"))
 
     private fun group(addon: String, vararg streams: Stream) = AddonStreams(addon, null, streams.toList())

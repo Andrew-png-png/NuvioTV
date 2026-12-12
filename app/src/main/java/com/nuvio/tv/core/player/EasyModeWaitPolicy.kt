@@ -15,8 +15,8 @@ object EasyModeWaitPolicy {
     ): Boolean {
         fun installed(key: String) = installedAddonNames.any { key in it.lowercase() }
         fun answered(key: String) = received.any { key in it.addonName.lowercase() }
-        val bothAnswered = listOf("webshare", "aiostreams").all { !installed(it) || answered(it) }
-        if (bothAnswered) return true
+        val watched = listOf("webshare", "aiostreams").filter { installed(it) }
+        if (watched.isNotEmpty() && watched.all { answered(it) }) return true
         if (bingePreferenceActive) return false
         return received.any { group ->
             group.streams.any { EasyModeStreamClassifier.tier(it) == 1 && StreamAutoPlaySelector.isPlayable(it) }
