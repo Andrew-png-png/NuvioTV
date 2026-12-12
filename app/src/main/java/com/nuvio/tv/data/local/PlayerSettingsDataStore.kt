@@ -441,7 +441,7 @@ data class PlayerSettings(
      * stream and the internal player plays it.
      */
     val streamAutoPlayFallbackActive: Boolean
-        get() = streamAutoPlayFallbackOnFailure &&
+        get() = (streamAutoPlayFallbackOnFailure || streamAutoPlayMode == StreamAutoPlayMode.EASY) &&
             streamAutoPlayMode != StreamAutoPlayMode.MANUAL &&
             playerPreference != PlayerPreference.EXTERNAL
 
@@ -518,7 +518,7 @@ data class PlayerSettings(
 }
 
 enum class StreamAutoPlayMode {
-    MANUAL, FIRST_STREAM, REGEX_MATCH
+    MANUAL, FIRST_STREAM, REGEX_MATCH, EASY
 }
 
 enum class StreamAutoPlaySource {

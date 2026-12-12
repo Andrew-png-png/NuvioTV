@@ -1,6 +1,7 @@
 package com.nuvio.tv.core.player
 
 import com.nuvio.tv.core.build.AppFeaturePolicy
+import com.nuvio.tv.data.local.PlayerSettings
 import com.nuvio.tv.data.local.StreamAutoPlayMode
 import com.nuvio.tv.data.local.StreamAutoPlaySource
 import com.nuvio.tv.domain.model.AddonStreams
@@ -11,6 +12,7 @@ import com.nuvio.tv.domain.model.StreamDebridCacheState
 import com.nuvio.tv.domain.model.StreamDebridCacheStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StreamAutoPlaySelectorTest {
@@ -565,6 +567,70 @@ class StreamAutoPlaySelectorTest {
         assertEquals(plugin, select(StreamAutoPlaySource.ALL_SOURCES, addons = setOf("AddonA")))
         assertEquals(usenet, select(StreamAutoPlaySource.ALL_SOURCES,
             addons = setOf(com.nuvio.tv.core.usenet.BuiltInUsenetService.GROUP_NAME), plugins = setOf("Other")))
+    }
+
+    private fun easy(vararg streams: Stream, bingeGroup: String? = null) = StreamAutoPlaySelector.selectAutoPlayStream(
+        streams = streams.toList(),
+        mode = StreamAutoPlayMode.EASY,
+        regexPattern = "ignored",
+        source = StreamAutoPlaySource.ALL_SOURCES,
+        installedAddonNames = setOf("Webshare", "AIOStreams", "Other"),
+        selectedAddons = emptySet(),
+        selectedPlugins = emptySet(),
+        preferredBingeGroup = bingeGroup,
+        preferBingeGroupInSelection = bingeGroup != null
+    )
+
+    @Test
+    fun `easy picks webshare dub over aiostreams dub`() {
+        val aio = stream("AIOStreams", url = "https://x/a", name = "1080p CZ dabing")
+        val ws = stream("Webshare", url = "https://x/w", name = "1080p CZ dabing")
+        assertEquals(ws, easy(aio, ws))
+    }
+
+    @Test
+    fun `easy picks 1080p aiostreams subs over 720p webshare dub`() {
+        val subs = stream("AIOStreams", url = "https://x/a", name = "1080p", filename = "Film 🇬🇧📝 🇨🇿")
+        val dub = stream("Webshare", url = "https://x/w", name = "720p CZ dabing")
+        assertEquals(subs, easy(dub, subs))
+    }
+
+    @Test
+    fun `easy picks any-language 1080p over 720p dub`() {
+        val plain = stream("Other", url = "https://x/a", name = "1080p")
+        val dub = stream("Webshare", url = "https://x/w", name = "720p CZ dabing")
+        assertEquals(plain, easy(dub, plain))
+    }
+
+    @Test
+    fun `easy prefers 2160p within a tier`() {
+        val hd = stream("Other", url = "https://x/a", name = "1080p")
+        val uhd = stream("Other", url = "https://x/b", name = "2160p")
+        assertEquals(uhd, easy(hd, uhd))
+    }
+
+    @Test
+    fun `easy skips non-playable top tier`() {
+        val top = stream("Webshare", name = "1080p CZ dabing", infoHash = "abc", cacheState = StreamDebridCacheState.NOT_CACHED)
+        val next = stream("Other", url = "https://x/a", name = "1080p")
+        assertEquals(next, easy(top, next))
+    }
+
+    @Test
+    fun `easy keeps binge group match first`() {
+        val best = stream("Webshare", url = "https://x/w", name = "2160p CZ dabing", bingeGroup = "other")
+        val binge = stream("Other", url = "https://x/a", name = "480p", bingeGroup = "same-group")
+        assertEquals(binge, easy(best, binge, bingeGroup = "same-group"))
+    }
+
+    @Test
+    fun `easy is effectively enabled and keeps fallback active`() {
+        val settings = PlayerSettings(
+            streamAutoPlayMode = StreamAutoPlayMode.EASY,
+            streamAutoPlayFallbackOnFailure = false
+        )
+        assertTrue(StreamAutoPlayPolicy.isEffectivelyEnabled(settings))
+        assertTrue(settings.streamAutoPlayFallbackActive)
     }
 
     private fun stream(

@@ -92,7 +92,7 @@ internal fun PlaybackStreamSelectionSection(
         subtitle = null,
         value = when (settings.streamAutoPlayMode) {
             StreamAutoPlayMode.MANUAL -> stringResource(R.string.autoplay_mode_manual)
-            StreamAutoPlayMode.FIRST_STREAM -> stringResource(R.string.autoplay_mode_first)
+            StreamAutoPlayMode.FIRST_STREAM, StreamAutoPlayMode.EASY -> stringResource(R.string.autoplay_mode_first)
             StreamAutoPlayMode.REGEX_MATCH -> stringResource(R.string.autoplay_mode_regex)
         },
         onClick = { onOpenDialog(PlaybackDialog.STREAM_AUTO_PLAY_MODE) }
