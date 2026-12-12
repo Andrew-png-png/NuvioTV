@@ -1731,6 +1731,17 @@ internal fun PlayerRuntimeController.initializePlayer(
                             if (tryNextAudioFallbackStep(currentPosition)) return
                         }
 
+                        // Re-creating the player clears the per-recovery flags below, so one source failing
+                        // the same way every time was re-prepared forever. Cap it, then fall back or show the error.
+                        if (!sameSourceRetries.mayRetry(
+                                currentStreamUrl,
+                                "${error.errorCode}/${error.findInvalidResponseCodeException()?.responseCode}"
+                            )
+                        ) {
+                            showErrorUnlessSourceFallback(detailedError)
+                            return
+                        }
+
                         val timeoutError = error.findCause<SocketTimeoutException>()
                         if (timeoutError != null && timeoutRecoveryAttempts < PlayerRuntimeController.MAX_TIMEOUT_RECOVERY_ATTEMPTS) {
                             retryCurrentStreamAfterTimeout(currentPosition)

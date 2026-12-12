@@ -20,6 +20,36 @@ private const val MAX_AUTO_RETRIES = 2
 private const val RETRY_DELAY_MS = 1_500L
 private const val STABLE_PROGRESS_RESET_DELAY_MS = 5_000L
 
+/**
+ * Counts consecutive failures of one source with the same error. Re-creating the player clears the
+ * per-recovery flags, so those alone never stopped a source that fails the same way every time
+ * (HTTP 416 near the end of a file re-prepared it forever). This one lives outside that reset.
+ */
+internal class SameSourceRetryTracker(private val maxRetries: Int = MAX_SAME_SOURCE_RETRIES) {
+    private var key: String? = null
+    private var failures = 0
+
+    /** True while this failure may still be retried on the same source; false once it must give up. */
+    fun mayRetry(url: String, errorKey: String): Boolean {
+        val k = "$url|$errorKey"
+        if (k != key) {
+            key = k
+            failures = 0
+        }
+        failures++
+        return failures <= maxRetries
+    }
+
+    fun reset() {
+        key = null
+        failures = 0
+    }
+
+    companion object {
+        const val MAX_SAME_SOURCE_RETRIES = 2
+    }
+}
+
 internal fun PlayerRuntimeController.showRecoveryOverlay() {
     _uiState.update { state ->
         state.copy(
@@ -335,6 +365,7 @@ internal fun PlayerRuntimeController.attemptAutoRetry(
 internal fun PlayerRuntimeController.resetErrorRetryState() {
     startupRetryCount = 0
     errorRetryCount = 0
+    sameSourceRetries.reset()
     parsingErrorProbeAttempted = false
     pendingAudioPcmFallbackRebuild = false
     errorRetryJob?.cancel()
