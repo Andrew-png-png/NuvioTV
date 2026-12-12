@@ -15,6 +15,7 @@ import com.nuvio.tv.core.network.NetworkResult
 import com.nuvio.tv.core.torrent.TorrentSettings
 import com.nuvio.tv.core.torrent.TorrentService
 import com.nuvio.tv.core.torrent.TorrentState
+import com.nuvio.tv.core.player.EasyModeWaitPolicy
 import com.nuvio.tv.core.player.StreamAutoPlayPolicy
 import com.nuvio.tv.core.player.StreamAutoPlaySelector
 import com.nuvio.tv.core.tracking.TrackingMediaKind
@@ -806,7 +807,10 @@ class StreamScreenViewModel @Inject constructor(
             var autoSelectTriggered = false
             var timeoutElapsed = false
             var debridPreparationLaunched = false
-            val isUnlimitedTimeout = playerSettings.streamAutoPlayTimeoutSeconds == PlayerSettings.STREAM_AUTOPLAY_TIMEOUT_UNLIMITED
+            val isEasyMode = playerSettings.streamAutoPlayMode == StreamAutoPlayMode.EASY
+            // Easy Mode always uses its own fixed wait, never the unlimited setting.
+            val isUnlimitedTimeout = !isEasyMode &&
+                playerSettings.streamAutoPlayTimeoutSeconds == PlayerSettings.STREAM_AUTOPLAY_TIMEOUT_UNLIMITED
 
             fun launchDirectDebridPreparationIfNeeded(streamGroups: List<AddonStreams>) {
                 if (debridPreparationLaunched || streamGroups.none { group -> group.streams.any { it.isReadyForDebridPreparation() } }) {
@@ -875,6 +879,17 @@ class StreamScreenViewModel @Inject constructor(
 
                             if (autoSelectTriggered || resolvedAutoPlayTarget || autoPlayHandledForSession) {
                                 // Already resolved — nothing more to do.
+                            } else if (isEasyMode && !timeoutElapsed &&
+                                EasyModeWaitPolicy.canPickNow(
+                                    received = result.data,
+                                    installedAddonNames = installedAddonOrder.toSet(),
+                                    bingePreferenceActive = persistedBingeGroup != null
+                                )
+                            ) {
+                                // Easy Mode: Webshare/AIOStreams answered (or a tier-1 stream
+                                // arrived), no need to wait for the 15 s cap.
+                                applySuccess(result.data, isAllLoaded = true)
+                                if (resolvedAutoPlayTarget) autoSelectTriggered = true
                             } else if (timeoutElapsed) {
                                 // Timeout elapsed: run full auto-select (binge
                                 // group preferred, then fallback to mode).
@@ -996,8 +1011,9 @@ class StreamScreenViewModel @Inject constructor(
             // - unlimited: check each addon response as it arrives; if a match
             //   is found use it immediately; otherwise keep waiting until all
             //   addons finish or the hard timeout (60s) forces a fallback.
-            val timeoutMs = playerSettings.streamAutoPlayTimeoutSeconds * 1_000L
-            if (PlayerSettings.isBoundedTimeout(playerSettings.streamAutoPlayTimeoutSeconds)) {
+            val timeoutMs = if (isEasyMode) EasyModeWaitPolicy.MAX_WAIT_MS
+                else playerSettings.streamAutoPlayTimeoutSeconds * 1_000L
+            if (isEasyMode || PlayerSettings.isBoundedTimeout(playerSettings.streamAutoPlayTimeoutSeconds)) {
                 delay(timeoutMs)
             }
             timeoutElapsed = true
