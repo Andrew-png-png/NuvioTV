@@ -1004,6 +1004,7 @@ class HomeStartupReviewFixesTest {
             every { get(any(), any()) } answers {
                 stores.computeIfAbsent(firstArg<Int>() to secondArg<String>()) { TestPreferencesStore() }
             }
+            every { isProfileDeleted(any()) } returns false
         }
     }
 
