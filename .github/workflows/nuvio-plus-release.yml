@@ -1,0 +1,87 @@
+name: Nuvio+ APK
+
+# Push to everyday: signed APK as a downloadable artifact.
+# Push a v*-beta.* tag: the same build, published as a prerelease for the in-app updater.
+on:
+  push:
+    branches: [everyday]
+    tags: ['v*-beta.*']
+    paths-ignore: ['**/*.md']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nuvio-plus-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.repository == 'Andrew-png-png/NuvioTV'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      # Public certificate fingerprint. Another key would break updates on installed TVs.
+      EXPECTED_CERT_SHA256: 93f142edcf6967723d9c999132d529b5a98353a79364e6d95801f425755a94f2
+      APK: app/build/outputs/apk/full/release/app-full-universal-release.apk
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Write signing key and local.properties
+        env:
+          KEYSTORE_BASE64: ${{ secrets.NUVIO_RELEASE_KEYSTORE_BASE64 }}
+          TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
+          MDBLIST_CLIENT_ID: ${{ secrets.MDBLIST_CLIENT_ID }}
+        run: |
+          for name in KEYSTORE_BASE64 TRAKT_CLIENT_ID MDBLIST_CLIENT_ID; do
+            [[ -n "${!name}" ]] || { echo "::error::Missing repository secret for $name"; exit 1; }
+          done
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+          # No TMDB key on purpose: users enter their own in the app.
+          cat > local.properties <<PROPS
+          DOVI_NATIVE_ENABLED=true
+          DOVI_EXTRACTOR_HOOK_READY=true
+          DOVI_ENABLE_REAL_LINK=true
+          DOVI_LIBDOVI_PREBUILT_ROOT=DV7/libdovi
+          TRAKT_CLIENT_ID=$TRAKT_CLIENT_ID
+          MDBLIST_CLIENT_ID=$MDBLIST_CLIENT_ID
+          PROPS
+
+      - name: Build release APK
+        env:
+          NUVIO_RELEASE_STORE_FILE: ${{ runner.temp }}/release.jks
+          NUVIO_RELEASE_KEY_ALIAS: ${{ secrets.NUVIO_RELEASE_KEY_ALIAS }}
+          NUVIO_RELEASE_KEY_PASSWORD: ${{ secrets.NUVIO_RELEASE_KEY_PASSWORD }}
+          NUVIO_RELEASE_STORE_PASSWORD: ${{ secrets.NUVIO_RELEASE_STORE_PASSWORD }}
+        run: ./gradlew :app:assembleFullRelease --console=plain
+
+      - name: Check signature and version
+        run: |
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$tools/apksigner" verify --print-certs "$APK" | grep -qi "$EXPECTED_CERT_SHA256" \
+            || { echo "::error::APK is signed with the wrong key"; exit 1; }
+          version="$("$tools/aapt2" dump badging "$APK" | sed -n "s/^package:.*versionName='\([^']*\)'.*/\1/p")"
+          echo "Built $version"
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match app version $version"; exit 1
+          fi
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: nuvio-plus-apk
+          path: ${{ env.APK }}
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish prerelease
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "$APK" --verify-tag --prerelease --generate-notes --title "Nuvio+ ${GITHUB_REF_NAME#v}"
