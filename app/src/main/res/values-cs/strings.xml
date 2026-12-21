@@ -209,6 +209,7 @@
     <string name="episodes_season_actions">Akce sezóny</string>
 
     <string name="detail_added_to_library">Přidáno do knihovny</string>
+    <string name="library_added_to_status">Přidáno do %1$s</string>
     <string name="detail_removed_from_library">Odebráno z knihovny</string>
     <string name="detail_episode_marked_watched">Epizoda označena jako zhlédnutá</string>
     <string name="detail_episode_marked_unwatched">Epizoda označena jako nezhlédnutá</string>
@@ -3630,6 +3631,7 @@
     <string name="autosync_label_synced">Automaticky synchronizováno</string>
     <string name="autosync_status_title">Stav automatické synchronizace</string>
     <string name="autosync_status_synced">Synchronizováno</string>
+    <string name="autosync_status_partial">Částečně synchronizováno</string>
     <string name="autosync_status_not_needed">Není potřeba</string>
     <string name="autosync_status_in_progress">Probíhá</string>
     <string name="autosync_status_no_fit">Nemusí sedět</string>
