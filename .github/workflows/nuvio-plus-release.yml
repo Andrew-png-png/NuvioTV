@@ -109,10 +109,15 @@ jobs:
           DOVI_EXTRACTOR_HOOK_READY=true
           DOVI_ENABLE_REAL_LINK=true
           DOVI_LIBDOVI_PREBUILT_ROOT=DV7/libdovi
+          TRAKT_CLIENT_ID=ci-test-client-id
           PROPS
 
       - name: Unit tests
         run: ./gradlew :app:testFullDebugUnitTest --continue --console=plain
+
+      - name: Show failures
+        if: failure()
+        run: grep -h -A30 '<failure' app/build/test-results/testFullDebugUnitTest/*.xml | head -300
 
       - uses: actions/upload-artifact@v6
         if: failure()
