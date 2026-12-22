@@ -2579,7 +2579,7 @@ private fun SubtitleLiftEffect(
             if (renderedSubtitleStyle.usesStyledRenderer) metrics.forStyledRenderer(styledSubtitleTypeface) else metrics
         }
     }
-    val subtitleWidthKey = listOf(selectedSubtitleTrackIndex, selectedAddonSubtitle, measuredSubtitleTextMetrics)
+    val subtitleWidthKey = listOf(selectedSubtitleTrackIndex, selectedAddonSubtitle, measuredSubtitleTextMetrics, renderedSubtitleStyle.usesStyledRenderer)
     var widestSubtitleBlockPx by remember(subtitleWidthKey) { mutableStateOf<Float?>(null) }
     val subtitleMeasurePaint = remember { android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG) }
     LaunchedEffect(subtitleWidthKey, prescannedSubtitleTexts) {
@@ -2587,7 +2587,8 @@ private fun SubtitleLiftEffect(
         val texts = prescannedSubtitleTexts
         val widest = withContext(Dispatchers.Default) {
             val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-            texts.maxOfOrNull { measureSubtitleBlockPx(paint, it, metrics) }
+            val styled = renderedSubtitleStyle.usesStyledRenderer
+            texts.maxOfOrNull { measureSubtitleBlockPx(paint, if (styled) joinSubtitleRows(it) else it, metrics) }
         } ?: return@LaunchedEffect
         widestSubtitleBlockPx = maxOf(widestSubtitleBlockPx ?: 0f, widest)
     }
@@ -2597,7 +2598,9 @@ private fun SubtitleLiftEffect(
         val width = if (subtitleCueState.hasBitmap) {
             Float.MAX_VALUE
         } else {
-            measureSubtitleBlockPx(subtitleMeasurePaint, subtitleCueState.text, metrics)
+            val text = subtitleCueState.text
+            val shown = if (renderedSubtitleStyle.usesStyledRenderer) joinSubtitleRows(text) else text
+            measureSubtitleBlockPx(subtitleMeasurePaint, shown, metrics)
         }
         widestSubtitleBlockPx = maxOf(widestSubtitleBlockPx ?: 0f, width)
     }

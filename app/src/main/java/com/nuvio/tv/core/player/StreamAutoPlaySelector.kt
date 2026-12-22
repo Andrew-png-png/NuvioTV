@@ -188,7 +188,7 @@ object StreamAutoPlaySelector {
                 .map { it to EasyModeStreamClassifier.facts(it.value) }
                 // Oversize sources sort after every other source of their tier, whatever their resolution.
                 .sortedWith(compareBy({ EasyModeStreamClassifier.tier(it.second) }, { it.second.oversize },
-                    { -easyResolutionRank(it.second.resolution, preferHd1080) }, { it.first.index }))
+                    { -easyResolutionRank(it.second.resolution, preferHd1080) }, { !it.second.hasSkAudio }, { it.first.index }))
                 .map { it.first.value }
                 .firstOrNull { isPlayable(it) }
             StreamAutoPlayMode.REGEX_MATCH -> {

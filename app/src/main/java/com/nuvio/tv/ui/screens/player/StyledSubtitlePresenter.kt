@@ -36,12 +36,38 @@ internal data class StyledSubtitleCues(val blocks: List<StyledSubtitleBlock> = e
 internal fun styledSubtitleCues(blocks: List<StyledSubtitleBlock>): StyledSubtitleCues =
     StyledSubtitleCues(
         blocks
+            .map { block ->
+                // TOP and MIDDLE are usually signs, whose rows are deliberate.
+                if (block.vertical != SubtitleVerticalPosition.BOTTOM) block else block.copy(
+                    text = AnnotatedString(
+                        joinSubtitleRows(block.text.text), block.text.spanStyles, block.text.paragraphStyles
+                    )
+                )
+            }
             .filter { it.text.isNotEmpty() }
             .groupBy { it.vertical to it.horizontal }
             .map { (position, grouped) ->
                 StyledSubtitleBlock(grouped.map { it.text }.joinLines(), position.first, position.second)
             }
     )
+
+private const val SPEAKER_OR_SONG_MARKS = "-\u2010–—>♪♫"
+
+// The result keeps the input's length so style span offsets stay valid.
+internal fun joinSubtitleRows(text: String): String {
+    if (text.split('\n').count { it.isNotBlank() } < 3) return text
+    val joined = StringBuilder(text)
+    text.forEachIndexed { index, char ->
+        if (char != '\n') return@forEachIndexed
+        var next = index + 1
+        while (next < text.length && text[next] != '\n' &&
+            (text[next].isWhitespace() || text[next].category == CharCategory.FORMAT)
+        ) next++
+        val first = text.getOrNull(next)
+        if (first == null || first !in SPEAKER_OR_SONG_MARKS) joined.setCharAt(index, ' ')
+    }
+    return joined.toString()
+}
 
 internal fun List<AnnotatedString>.joinLines(): AnnotatedString = buildAnnotatedString {
     this@joinLines.forEachIndexed { index, line ->

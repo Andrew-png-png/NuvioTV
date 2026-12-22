@@ -670,6 +670,28 @@ class StreamAutoPlaySelectorTest {
     }
 
     @Test
+    fun `easy prefers a slovak dub over an earlier czech one`() {
+        val cz = stream("Webshare", url = "https://x/cz", name = "1080p CZ dabing")
+        val sk = stream("Webshare", url = "https://x/sk", name = "1080p SK dabing")
+        assertEquals(sk, easy(cz, sk))
+    }
+
+    @Test
+    fun `easy resolution still beats a slovak dub`() {
+        val cz = stream("Webshare", url = "https://x/cz", name = "1080p CZ dabing")
+        val sk = stream("Webshare", url = "https://x/sk", name = "720p SK dabing")
+        assertEquals(cz, easy(sk, cz))
+    }
+
+    @Test
+    fun `easy keeps list order between czsk and sk only`() {
+        val both = stream("Webshare", url = "https://x/both", name = "1080p CZ/SK dabing")
+        val sk = stream("Webshare", url = "https://x/sk", name = "1080p SK dabing")
+        assertEquals(both, easy(both, sk))
+        assertEquals(sk, easy(sk, both))
+    }
+
+    @Test
     fun `easy skips non-playable top tier`() {
         val top = stream("Webshare", name = "1080p CZ dabing", infoHash = "abc", cacheState = StreamDebridCacheState.NOT_CACHED)
         val next = stream("Other", url = "https://x/a", name = "1080p")

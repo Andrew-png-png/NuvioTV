@@ -3,6 +3,10 @@ package com.nuvio.tv.ui.screens.player
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.withStyle
 import androidx.media3.common.text.Cue
 import com.nuvio.tv.core.player.SubtitleFonts
 import com.nuvio.tv.data.local.SubtitleStyleSettings
@@ -125,6 +129,51 @@ class StyledSubtitlePresenterTest {
         assertEquals("Hello\nthere", presenter.cues.value.bottomText.text)
         presenter.showMpvText(null)
         assertTrue(presenter.cues.value.isEmpty)
+    }
+
+    private fun presentedBottom(vararg texts: String): String {
+        val presenter = StyledSubtitlePresenter()
+        presenter.present(texts.map { Cue.Builder().setText(it).build() }, styled = true)
+        return presenter.cues.value.bottomText.text
+    }
+
+    @Test
+    fun `three or more short rows are joined`() {
+        assertEquals(
+            "And you're also responsible for any damage Robin did",
+            presentedBottom("And you're\nalso responsible for\nany damage Robin did")
+        )
+        assertEquals("Two\nrows", presentedBottom("Two\nrows"))
+    }
+
+    @Test
+    fun `a new speaker keeps its own row`() {
+        assertEquals("- Who is there?\n- Me.", presentedBottom("- Who is\nthere?\n- Me."))
+    }
+
+    @Test
+    fun `separate cues and top cues are not joined`() {
+        assertEquals("a\nb\nc", presentedBottom("a\nb", "c"))
+        val presenter = StyledSubtitlePresenter()
+        val top = Cue.Builder().setText("One\nTwo\nThree").setLine(0.08f, Cue.LINE_TYPE_FRACTION).build()
+
+        presenter.present(listOf(top), styled = true)
+
+        assertEquals("One\nTwo\nThree", presenter.cues.value.topText.text)
+    }
+
+    @Test
+    fun `joining rows keeps span offsets`() {
+        val text = buildAnnotatedString {
+            append("one\ntwo\n")
+            withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append("three") }
+        }
+
+        val joined = styledSubtitleCues(listOf(StyledSubtitleBlock(text))).blocks.single().text
+
+        assertEquals("one two three", joined.text)
+        val span = joined.spanStyles.single()
+        assertEquals("three", joined.text.substring(span.start, span.end))
     }
 
     @Test

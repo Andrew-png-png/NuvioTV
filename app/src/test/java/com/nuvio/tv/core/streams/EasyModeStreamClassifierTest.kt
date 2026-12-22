@@ -89,6 +89,17 @@ class EasyModeStreamClassifierTest {
     }
 
     @Test
+    fun slovakAudioFlagForTieBreak() {
+        fun sk(title: String) = EasyModeStreamClassifier.facts(stream("Webshare", title = title)).hasSkAudio
+        assertTrue(sk("Film [SK Dabing] 1080p"))
+        assertTrue(sk("Film 1080p EN/SK"))
+        assertTrue(sk("🌐 🇸🇰 / 🇬🇧📝 🇨🇿"))
+        assertFalse(sk("Film [CZ Dabing] 1080p"))
+        assertFalse(sk("Film [SK Titulky] 1080p"))
+        assertFalse(sk("🌐 🇬🇧📝 🇸🇰"))
+    }
+
+    @Test
     fun slashListAfterSubsLabelIsNotAudio() {
         assertFalse(EasyModeStreamClassifier.facts(stream("Webshare", title = "Film 1080p Subs: CZ/EN")).hasCzSkAudio)
     }
