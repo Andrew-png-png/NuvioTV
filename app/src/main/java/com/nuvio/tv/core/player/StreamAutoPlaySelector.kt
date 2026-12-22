@@ -183,22 +183,14 @@ object StreamAutoPlaySelector {
         return when (mode) {
             StreamAutoPlayMode.MANUAL -> null
             StreamAutoPlayMode.FIRST_STREAM -> candidateStreams.firstOrNull { isPlayable(it) }
-            StreamAutoPlayMode.EASY -> {
-                val ranked = candidateStreams
-                    .filter { isPlayable(it) && !PlaceholderClip.hasMarker(it) }
-                    .map { it to EasyModeStreamClassifier.facts(it) }
-                    // Oversize sources sort after every other source of their tier, whatever their resolution.
-                    .sortedWith(compareBy({ EasyModeStreamClassifier.tier(it.second) }, { it.second.oversize },
-                        { -easyResolutionRank(it.second.resolution, preferHd1080) }))
-                val best = ranked.firstOrNull() ?: return null
-                // Webshare also returns other films (Shrek 4 for Shrek), so a Slovak dub only wins with the same year.
-                val slovak = ranked.firstOrNull { (_, facts) ->
-                    facts.hasSkAudio && facts.years.isNotEmpty() && facts.years == best.second.years &&
-                        facts.oversize == best.second.oversize && facts.resolution == best.second.resolution &&
-                        EasyModeStreamClassifier.tier(facts) == EasyModeStreamClassifier.tier(best.second)
-                }
-                (if (best.second.hasSkAudio) best else slovak ?: best).first
-            }
+            StreamAutoPlayMode.EASY -> candidateStreams.withIndex()
+                .filterNot { PlaceholderClip.hasMarker(it.value) }
+                .map { it to EasyModeStreamClassifier.facts(it.value) }
+                // Oversize sources sort after every other source of their tier, whatever their resolution.
+                .sortedWith(compareBy({ EasyModeStreamClassifier.tier(it.second) }, { it.second.oversize },
+                    { -easyResolutionRank(it.second.resolution, preferHd1080) }, { it.first.index }))
+                .map { it.first.value }
+                .firstOrNull { isPlayable(it) }
             StreamAutoPlayMode.REGEX_MATCH -> {
                 val pattern = regexPattern.trim()
 
