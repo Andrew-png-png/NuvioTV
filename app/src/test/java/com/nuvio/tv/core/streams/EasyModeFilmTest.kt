@@ -37,3 +37,4 @@ class EasyModeFilmTest {
         assertNull(EasyModeFilm.of("movie", "Shrek", null))
         assertNull(EasyModeFilm.of("movie", "Shrek", ""))
     }
+}
