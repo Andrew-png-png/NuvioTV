@@ -4,6 +4,7 @@ import android.util.Log
 import com.nuvio.tv.R
 import com.nuvio.tv.core.debrid.DirectDebridPlayableResult
 import com.nuvio.tv.core.player.StreamAutoPlaySelector
+import com.nuvio.tv.core.streams.EasyModeFilm
 import com.nuvio.tv.core.streams.PlaceholderClip
 import com.nuvio.tv.data.local.PlayerSettings
 import com.nuvio.tv.data.local.StreamAutoPlayMode
@@ -116,7 +117,8 @@ internal fun PlayerRuntimeController.tryFallbackToNextSourceAfterError(
                 installedAddonNames = installedAddonNames,
                 triedKeys = sourceFallbackTriedKeys,
                 failedAddonName = failedAddonName,
-                failedInfoHash = failedInfoHash
+                failedInfoHash = failedInfoHash,
+                film = EasyModeFilm.of(contentType, title, year)
             )
             if (next == null) {
                 val searchDone = !sources.isLoadingSourceStreams &&
@@ -170,7 +172,8 @@ internal fun nextSourceFallbackCandidate(
     installedAddonNames: Set<String>,
     triedKeys: Set<String>,
     failedAddonName: String?,
-    failedInfoHash: String?
+    failedInfoHash: String?,
+    film: EasyModeFilm? = null
 ): Stream? {
     val untried = streams.filterNot { stream ->
         stream.sourceFallbackKey() in triedKeys ||
@@ -184,7 +187,8 @@ internal fun nextSourceFallbackCandidate(
         source = settings.streamAutoPlaySource,
         installedAddonNames = installedAddonNames,
         selectedAddons = settings.streamAutoPlaySelectedAddons,
-        selectedPlugins = settings.streamAutoPlaySelectedPlugins
+        selectedPlugins = settings.streamAutoPlaySelectedPlugins,
+        film = film
     )
 }
 

@@ -29,9 +29,11 @@ object EasyModeStreamClassifier {
     private val THOUSANDS = Regex("[0-9]{1,3}(,[0-9]{3})+")
     private val FLAGS = listOf("🇨🇿", "🇸🇰")
 
+    internal fun text(stream: Stream): String =
+        listOfNotNull(stream.name, stream.title, stream.description, stream.behaviorHints?.filename).joinToString("\n")
+
     fun facts(stream: Stream): Facts {
-        val text = listOfNotNull(stream.name, stream.title, stream.description, stream.behaviorHints?.filename)
-            .joinToString("\n")
+        val text = text(stream)
         var audio = false
         var subs = false
 

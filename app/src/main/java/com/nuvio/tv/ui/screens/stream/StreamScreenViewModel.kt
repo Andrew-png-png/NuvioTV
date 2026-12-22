@@ -12,6 +12,7 @@ import com.nuvio.tv.core.debrid.DirectDebridResolver
 import com.nuvio.tv.core.debrid.DirectDebridStreamPreparer
 import com.nuvio.tv.core.plugin.PluginManager
 import com.nuvio.tv.core.network.NetworkResult
+import com.nuvio.tv.core.streams.EasyModeFilm
 import com.nuvio.tv.core.torrent.TorrentSettings
 import com.nuvio.tv.core.torrent.TorrentService
 import com.nuvio.tv.core.torrent.TorrentState
@@ -714,7 +715,8 @@ class StreamScreenViewModel @Inject constructor(
                         selectedAddons = playerSettings.streamAutoPlaySelectedAddons,
                         selectedPlugins = playerSettings.streamAutoPlaySelectedPlugins,
                         preferredBingeGroup = persistedBingeGroup,
-                        preferBingeGroupInSelection = persistedBingeGroup != null
+                        preferBingeGroupInSelection = persistedBingeGroup != null,
+                        film = easyModeFilm()
                     )
                 }
                 if (selectedAutoPlayStream != null) {
@@ -883,7 +885,8 @@ class StreamScreenViewModel @Inject constructor(
                                 EasyModeWaitPolicy.canPickNow(
                                     received = result.data,
                                     installedAddonNames = installedAddonOrder.toSet(),
-                                    bingePreferenceActive = persistedBingeGroup != null
+                                    bingePreferenceActive = persistedBingeGroup != null,
+                                    film = easyModeFilm()
                                 )
                             ) {
                                 // Easy Mode: Webshare/AIOStreams answered (or a good Czech/Slovak dub (tier 1, 2 or 4)
@@ -1293,6 +1296,11 @@ class StreamScreenViewModel @Inject constructor(
         )
     }
 
+    /** Continue Watching opens this screen without a year; the metadata lookup fills it in. */
+    private fun knownYear(): String? = _uiState.value.year ?: year
+
+    private fun easyModeFilm(): EasyModeFilm? = EasyModeFilm.of(contentType, title, knownYear())
+
     private fun loadMissingMetaDetailsIfNeeded() {
         val requiresMetadataLookup = genres.isNullOrBlank() || year.isNullOrBlank() || runtime == null
         val metaId = contentId ?: videoId.substringBefore(":")
@@ -1593,7 +1601,7 @@ class StreamScreenViewModel @Inject constructor(
                             fileIdx = resolved.fileIdx,
                             bingeGroup = resolved.bingeGroup,
                             contentLanguage = contentLanguage,
-                            year = year,
+                            year = knownYear(),
                             addonName = resolved.addonName,
                             addonLogo = resolved.addonLogo,
                             streamDescription = resolved.streamDescription
@@ -1664,7 +1672,8 @@ class StreamScreenViewModel @Inject constructor(
                     installedAddonNames = autoPlayInstalledAddonNames,
                     triedKeys = triedKeys,
                     failedAddonName = failed.addonName,
-                    failedInfoHash = failed.getEffectiveInfoHash()
+                    failedInfoHash = failed.getEffectiveInfoHash(),
+                    film = easyModeFilm()
                 )?.also { next ->
                     Log.i(
                         TAG,
@@ -1917,7 +1926,7 @@ class StreamScreenViewModel @Inject constructor(
             url = stream.getStreamUrl(),
             title = _uiState.value.title,
             streamName = stream.name ?: stream.addonName,
-            year = year,
+            year = knownYear(),
             isExternal = stream.isExternal(),
             isTorrent = stream.isTorrent(),
             infoHash = stream.getEffectiveInfoHash(),

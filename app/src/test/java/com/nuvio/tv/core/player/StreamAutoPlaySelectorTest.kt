@@ -2,6 +2,7 @@ package com.nuvio.tv.core.player
 
 import com.nuvio.tv.core.build.AppFeaturePolicy
 import com.nuvio.tv.data.local.PlayerSettings
+import com.nuvio.tv.core.streams.EasyModeFilm
 import com.nuvio.tv.data.local.StreamAutoPlayMode
 import com.nuvio.tv.data.local.StreamAutoPlaySource
 import com.nuvio.tv.domain.model.AddonStreams
@@ -599,7 +600,7 @@ class StreamAutoPlaySelectorTest {
             addons = setOf(com.nuvio.tv.core.usenet.BuiltInUsenetService.GROUP_NAME), plugins = setOf("Other")))
     }
 
-    private fun easy(vararg streams: Stream, bingeGroup: String? = null, weak: Boolean = false) = StreamAutoPlaySelector.selectAutoPlayStream(
+    private fun easy(vararg streams: Stream, bingeGroup: String? = null, weak: Boolean = false, film: EasyModeFilm? = null) = StreamAutoPlaySelector.selectAutoPlayStream(
         streams = streams.toList(),
         mode = StreamAutoPlayMode.EASY,
         regexPattern = "ignored",
@@ -609,8 +610,21 @@ class StreamAutoPlaySelectorTest {
         selectedPlugins = emptySet(),
         preferredBingeGroup = bingeGroup,
         preferBingeGroupInSelection = bingeGroup != null,
-        preferHd1080 = weak
+        preferHd1080 = weak,
+        film = film
     )
+
+    @Test
+    fun `easy never picks another film`() {
+        val shrek = stream("Webshare", url = "https://x/1", name = "Shrek (2001) 1080p, původní cz dabing.mp4")
+        val shrek4 = stream("Webshare", url = "https://x/4", name = "Shrek 4 3D (Shrek Forever After 3D 2010) 1080p CZ SK EN\nEN/CZ/SK")
+        val noYear = stream("Other", url = "https://x/n", name = "Shrek 720p")
+        val film = EasyModeFilm.of("movie", "Shrek", "2001")
+        assertEquals(shrek, easy(shrek4, shrek, film = film))
+        assertEquals(noYear, easy(shrek4, noYear, film = film))
+        assertNull(easy(shrek4, film = film))
+        assertEquals(shrek4, easy(shrek4, noYear))
+    }
 
     @Test
     fun `easy skips a placeholder-marked stream even when it ranks best`() {

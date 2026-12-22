@@ -1,6 +1,7 @@
 package com.nuvio.tv.core.player
 
 import com.nuvio.tv.core.build.AppFeaturePolicy
+import com.nuvio.tv.core.streams.EasyModeFilm
 import com.nuvio.tv.core.streams.EasyModeStreamClassifier
 import com.nuvio.tv.core.streams.PlaceholderClip
 import com.nuvio.tv.core.usenet.BuiltInUsenetService
@@ -130,7 +131,8 @@ object StreamAutoPlaySelector {
         preferredBingeGroup: String? = null,
         preferBingeGroupInSelection: Boolean = false,
         bingeGroupOnly: Boolean = false,
-        preferHd1080: Boolean = WeakBoxDetector.preferHd1080
+        preferHd1080: Boolean = WeakBoxDetector.preferHd1080,
+        film: EasyModeFilm? = null
     ): Stream? {
         if (streams.isEmpty()) return null
 
@@ -184,7 +186,7 @@ object StreamAutoPlaySelector {
             StreamAutoPlayMode.MANUAL -> null
             StreamAutoPlayMode.FIRST_STREAM -> candidateStreams.firstOrNull { isPlayable(it) }
             StreamAutoPlayMode.EASY -> candidateStreams.withIndex()
-                .filterNot { PlaceholderClip.hasMarker(it.value) }
+                .filterNot { PlaceholderClip.hasMarker(it.value) || film?.mayBe(it.value) == false }
                 .map { it to EasyModeStreamClassifier.facts(it.value) }
                 // Oversize sources sort after every other source of their tier, whatever their resolution.
                 .sortedWith(compareBy({ EasyModeStreamClassifier.tier(it.second) }, { it.second.oversize },
