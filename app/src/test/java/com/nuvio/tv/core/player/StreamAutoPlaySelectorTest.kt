@@ -671,22 +671,31 @@ class StreamAutoPlaySelectorTest {
 
     @Test
     fun `easy prefers a slovak dub over an earlier czech one`() {
-        val cz = stream("Webshare", url = "https://x/cz", name = "1080p CZ dabing")
-        val sk = stream("Webshare", url = "https://x/sk", name = "1080p SK dabing")
+        val cz = stream("Webshare", url = "https://x/cz", name = "Film (2001) 1080p CZ dabing")
+        val sk = stream("Webshare", url = "https://x/sk", name = "Film 2001 1920x1080 1080p SK dabing")
         assertEquals(sk, easy(cz, sk))
     }
 
     @Test
+    fun `easy does not switch to a slovak dub of another film`() {
+        val shrek = stream("Webshare", url = "https://x/1", name = "Shrek (2001) 1080p, původní cz dabing.mp4")
+        val shrek4 = stream("Webshare", url = "https://x/4", name = "Shrek 4 3D (Shrek Forever After 3D 2010) 1080p EN/CZ/SK")
+        val noYear = stream("Webshare", url = "https://x/n", name = "Shrek 1080p SK dabing")
+        assertEquals(shrek, easy(shrek, shrek4, noYear))
+        assertEquals(noYear.copy(name = "1080p CZ dabing"), easy(noYear.copy(name = "1080p CZ dabing"), noYear))
+    }
+
+    @Test
     fun `easy resolution still beats a slovak dub`() {
-        val cz = stream("Webshare", url = "https://x/cz", name = "1080p CZ dabing")
-        val sk = stream("Webshare", url = "https://x/sk", name = "720p SK dabing")
+        val cz = stream("Webshare", url = "https://x/cz", name = "2001 1080p CZ dabing")
+        val sk = stream("Webshare", url = "https://x/sk", name = "2001 720p SK dabing")
         assertEquals(cz, easy(sk, cz))
     }
 
     @Test
     fun `easy keeps list order between czsk and sk only`() {
-        val both = stream("Webshare", url = "https://x/both", name = "1080p CZ/SK dabing")
-        val sk = stream("Webshare", url = "https://x/sk", name = "1080p SK dabing")
+        val both = stream("Webshare", url = "https://x/both", name = "2001 1080p CZ/SK dabing")
+        val sk = stream("Webshare", url = "https://x/sk", name = "2001 1080p SK dabing")
         assertEquals(both, easy(both, sk))
         assertEquals(sk, easy(sk, both))
     }
