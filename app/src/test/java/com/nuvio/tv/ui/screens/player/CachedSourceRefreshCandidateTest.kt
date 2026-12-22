@@ -76,6 +76,16 @@ class CachedSourceRefreshCandidateTest {
     }
 
     @Test
+    fun anotherFileIsNotTheSameSource() {
+        val shrek4 = stream(url = "https://cdn.example.com/dld/4", filename = "Shrek 4 (2010).mkv")
+        val shrek = stream(url = "https://cdn.example.com/dld/1", filename = "Shrek (2001).mp4")
+        val wanted = expected.copy(filename = "Shrek (2001).mp4")
+
+        assertNull(findCachedSourceRefreshCandidate(listOf(shrek4), failedUrl, wanted))
+        assertEquals(shrek, findCachedSourceRefreshCandidate(listOf(shrek4, shrek), failedUrl, wanted))
+    }
+
+    @Test
     fun otherAddonIsNeverACandidate() {
         val other = stream(url = "https://other.example/new.mkv", addonName = "Other")
 

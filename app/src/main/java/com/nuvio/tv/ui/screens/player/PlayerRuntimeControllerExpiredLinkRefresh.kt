@@ -114,15 +114,19 @@ internal fun findCachedSourceRefreshCandidate(
                 (url.isNullOrBlank() && (stream.isDirectDebrid() || stream.needsLocalDebridResolve()))
             if (!hasFreshUrl && !canResolve) return@mapNotNull null
 
-            var score = 100
-            if (!expected.infoHash.isNullOrBlank() &&
+            val sameTorrent = !expected.infoHash.isNullOrBlank() &&
                 stream.getEffectiveInfoHash().equals(expected.infoHash, ignoreCase = true)
-            ) {
-                score += 60
-            }
+            // Another file is another source: Webshare names all its 1080p results alike, other films included.
+            val filename = stream.behaviorHints?.filename
+            if (!sameTorrent && !filename.isNullOrBlank() && !expected.filename.isNullOrBlank() &&
+                filename != expected.filename
+            ) return@mapNotNull null
+
+            var score = 100
+            if (sameTorrent) score += 60
             val name = stream.name?.takeIf { it.isNotBlank() } ?: stream.addonName
             if (!expected.streamName.isNullOrBlank() && name == expected.streamName) score += 40
-            if (!expected.filename.isNullOrBlank() && stream.behaviorHints?.filename == expected.filename) score += 30
+            if (!expected.filename.isNullOrBlank() && filename == expected.filename) score += 30
             if (!expected.bingeGroup.isNullOrBlank() && stream.behaviorHints?.bingeGroup == expected.bingeGroup) {
                 score += 20
             }
