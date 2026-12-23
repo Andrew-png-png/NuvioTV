@@ -143,10 +143,15 @@ fun HomeScreen(
     val onNavigateToDetailStable = remember(onNavigateToDetail, viewModel) {
         { itemId: String, itemType: String, addonBaseUrl: String ->
             viewModel.beginTrailerHandoff(itemId)
-            HeroBackdropState.openedPreview = viewModel.enrichedPreviews.value[itemId]
+            val opened = viewModel.enrichedPreviews.value[itemId]
                 ?: viewModel.uiState.value.catalogRows.firstNotNullOfOrNull { row ->
                     row.items.firstOrNull { it.id == itemId && it.apiType == itemType }
                 }
+            HeroBackdropState.openedPreview = opened
+            // A quick click opens a title before the hero has caught up with the focus.
+            if (HeroBackdropState.currentHeroBackdropUrl != null) {
+                opened?.backdropUrl?.let { HeroBackdropState.update(it) }
+            }
             onNavigateToDetail(itemId, itemType, addonBaseUrl)
         }
     }
