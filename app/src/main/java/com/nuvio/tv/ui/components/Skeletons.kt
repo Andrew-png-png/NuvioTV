@@ -27,7 +27,9 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,11 +37,18 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
+import coil3.compose.AsyncImage
+import com.nuvio.tv.domain.model.MetaPreview
+import com.nuvio.tv.ui.util.contentTextDirection
 
 @Composable
 fun StreamsSkeletonList(
@@ -109,7 +118,7 @@ fun StreamCardSkeleton(
 }
 
 @Composable
-fun MetaDetailsSkeleton(backdropAware: Boolean = false) {
+fun MetaDetailsSkeleton(backdropAware: Boolean = false, preview: MetaPreview? = null) {
     val shimmer = rememberSkeletonShimmer(backdropAware = backdropAware)
     val episodeCardColor = if (backdropAware) {
         NuvioTheme.colors.BackgroundCard.copy(alpha = 0.40f)
@@ -130,7 +139,7 @@ fun MetaDetailsSkeleton(backdropAware: Boolean = false) {
             modifier = Modifier.fillMaxSize()
         ) {
             item {
-                MetaHeroSkeleton(shimmer = shimmer)
+                MetaHeroSkeleton(shimmer = shimmer, preview = preview)
             }
 
             item {
@@ -215,7 +224,7 @@ private fun BackdropLoadingScrim() {
 }
 
 @Composable
-private fun MetaHeroSkeleton(shimmer: SkeletonShimmer) {
+private fun MetaHeroSkeleton(shimmer: SkeletonShimmer, preview: MetaPreview?) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -228,14 +237,36 @@ private fun MetaHeroSkeleton(shimmer: SkeletonShimmer) {
                 .padding(start = NuvioTheme.spacing.xxxl, end = NuvioTheme.spacing.xxxl, bottom = NuvioTheme.spacing.lg),
             verticalArrangement = Arrangement.Bottom
         ) {
-            ShimmerBar(
-                width = 0.4f,
-                height = 100.dp,
-                shimmer = shimmer,
-                cornerRadius = NuvioTheme.spacing.md
-            )
-
-            Spacer(modifier = Modifier.height(NuvioTheme.spacing.lg))
+            // The known title and description sit where HeroContentSection puts them.
+            var logoFailed by remember(preview) { mutableStateOf(false) }
+            if (preview == null) {
+                ShimmerBar(
+                    width = 0.4f,
+                    height = 100.dp,
+                    shimmer = shimmer,
+                    cornerRadius = NuvioTheme.spacing.md
+                )
+                Spacer(modifier = Modifier.height(NuvioTheme.spacing.lg))
+            } else if (!preview.logo.isNullOrBlank() && !logoFailed) {
+                AsyncImage(
+                    model = preview.logo,
+                    contentDescription = preview.name,
+                    onError = { logoFailed = true },
+                    modifier = Modifier
+                        .height(100.dp)
+                        .fillMaxWidth(0.4f)
+                        .padding(bottom = NuvioTheme.spacing.lg),
+                    contentScale = ContentScale.Fit,
+                    alignment = Alignment.CenterStart
+                )
+            } else {
+                Text(
+                    text = preview.name,
+                    style = MaterialTheme.typography.displayMedium,
+                    color = NuvioTheme.colors.TextPrimary,
+                    modifier = Modifier.padding(bottom = NuvioTheme.spacing.sm)
+                )
+            }
 
             Row(
                 horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md),
@@ -254,9 +285,21 @@ private fun MetaHeroSkeleton(shimmer: SkeletonShimmer) {
 
             ShimmerBar(width = 0.5f, height = 14.dp, shimmer = shimmer, cornerRadius = 10.dp)
             Spacer(modifier = Modifier.height(10.dp))
-            ShimmerBar(width = 0.6f, height = NuvioTheme.spacing.lg, shimmer = shimmer, cornerRadius = 10.dp)
-            Spacer(modifier = Modifier.height(6.dp))
-            ShimmerBar(width = 0.55f, height = NuvioTheme.spacing.lg, shimmer = shimmer, cornerRadius = 10.dp)
+            val description = preview?.description
+            if (description.isNullOrBlank()) {
+                ShimmerBar(width = 0.6f, height = NuvioTheme.spacing.lg, shimmer = shimmer, cornerRadius = 10.dp)
+                Spacer(modifier = Modifier.height(6.dp))
+                ShimmerBar(width = 0.55f, height = NuvioTheme.spacing.lg, shimmer = shimmer, cornerRadius = 10.dp)
+            } else {
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = description.contentTextDirection()),
+                    color = NuvioTheme.colors.TextPrimary,
+                    maxLines = 8,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth(0.6f)
+                )
+            }
 
             Spacer(modifier = Modifier.height(NuvioTheme.spacing.md))
 

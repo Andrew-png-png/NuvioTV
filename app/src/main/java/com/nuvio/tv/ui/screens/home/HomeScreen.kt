@@ -143,6 +143,10 @@ fun HomeScreen(
     val onNavigateToDetailStable = remember(onNavigateToDetail, viewModel) {
         { itemId: String, itemType: String, addonBaseUrl: String ->
             viewModel.beginTrailerHandoff(itemId)
+            HeroBackdropState.openedPreview = viewModel.enrichedPreviews.value[itemId]
+                ?: viewModel.uiState.value.catalogRows.firstNotNullOfOrNull { row ->
+                    row.items.firstOrNull { it.id == itemId && it.apiType == itemType }
+                }
             onNavigateToDetail(itemId, itemType, addonBaseUrl)
         }
     }

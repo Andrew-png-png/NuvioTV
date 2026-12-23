@@ -438,8 +438,12 @@ private fun PlaybackNavHost(
                 season = detailArgs?.getString("entrySeason"),
                 episode = detailArgs?.getString("entryEpisode")
             )
+            val loadingPreview = remember(backStackEntry) {
+                HeroBackdropState.previewFor(detailArgs?.getString("itemId"), detailArgs?.getString("itemType"))
+            }
             DetailChildHost(parentNavController = navController) { childNav ->
             MetaDetailsScreen(
+                loadingPreview = loadingPreview,
                 entryEpisodeFocus = entryEpisodeFocus,
                 returnFocusSeason = returnFocusSeason,
                 returnFocusEpisode = returnFocusEpisode,

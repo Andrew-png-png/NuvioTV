@@ -477,6 +477,7 @@ fun MetaDetailsScreen(
     returnFocusAllowSeasonAdvance: Boolean = true,
     heroRestoreToken: Int = 0,
     heroBackdropUrl: String? = null,
+    loadingPreview: MetaPreview? = null,
     playOnLoad: Boolean = false,
     playOnLoadManually: Boolean = false,
     onBackPress: () -> Unit,
@@ -830,7 +831,9 @@ fun MetaDetailsScreen(
                             }
                         ) {
                             MetaDetailsSkeleton(
-                                backdropAware = !heroBackdropUrl.isNullOrBlank() || loadingTrailerUrl != null
+                                backdropAware = !heroBackdropUrl.isNullOrBlank() || loadingTrailerUrl != null,
+                                // Opening at an episode scrolls past the hero, so its text would only flash.
+                                preview = loadingPreview.takeIf { entryEpisodeFocus == null && returnFocusEpisode == null }
                             )
                         }
                     }
