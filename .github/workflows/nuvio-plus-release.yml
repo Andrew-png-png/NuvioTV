@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.repository == 'Andrew-png-png/NuvioTV'
+    if: github.repository == 'uh-andrew/NuvioTV'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
@@ -87,7 +87,7 @@ jobs:
         run: gh release create "$GITHUB_REF_NAME" "$APK" --verify-tag --prerelease --generate-notes --title "Nuvio+ ${GITHUB_REF_NAME#v}"
 
   tests:
-    if: github.repository == 'Andrew-png-png/NuvioTV'
+    if: github.repository == 'uh-andrew/NuvioTV'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
