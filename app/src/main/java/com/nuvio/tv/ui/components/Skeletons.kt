@@ -131,10 +131,6 @@ fun MetaDetailsSkeleton(backdropAware: Boolean = false, preview: MetaPreview? = 
             .fillMaxSize()
             .background(if (backdropAware) Color.Transparent else NuvioTheme.colors.Background)
     ) {
-        if (backdropAware) {
-            BackdropLoadingScrim()
-        }
-
         LazyColumn(
             modifier = Modifier.fillMaxSize()
         ) {
@@ -166,61 +162,6 @@ fun MetaDetailsSkeleton(backdropAware: Boolean = false, preview: MetaPreview? = 
             }
         }
     }
-}
-
-@Composable
-private fun BackdropLoadingScrim() {
-    val backgroundColor = NuvioTheme.colors.Background
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(backgroundColor.copy(alpha = 0.20f))
-    )
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.horizontalGradient(
-                    colors = listOf(
-                        backgroundColor.copy(alpha = 0.96f),
-                        backgroundColor.copy(alpha = 0.84f),
-                        backgroundColor.copy(alpha = 0.56f),
-                        Color.Transparent
-                    )
-                )
-            )
-    )
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        backgroundColor.copy(alpha = 0.08f),
-                        Color.Transparent,
-                        backgroundColor.copy(alpha = 0.90f)
-                    )
-                )
-            )
-    )
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(540.dp)
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        backgroundColor.copy(alpha = 0.12f),
-                        Color.Transparent,
-                        backgroundColor.copy(alpha = 0.42f)
-                    )
-                )
-            )
-    )
 }
 
 @Composable
