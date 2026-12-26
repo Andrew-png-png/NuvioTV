@@ -251,10 +251,8 @@ android {
             buildConfigField("String", "SPONSOR_NAMES", buildConfigString(sponsorNames))
         }
         release {
-            // -PquickBuild=true: test builds on merge branches skip R8, which takes about half of the build.
-            val shrink = !parseBooleanProperty(providers.gradleProperty("quickBuild").orNull)
-            isMinifyEnabled = shrink
-            isShrinkResources = shrink
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

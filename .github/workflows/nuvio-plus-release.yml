@@ -1,7 +1,6 @@
 name: Nuvio+ APK
 
-# Push to everyday: signed APK as a downloadable artifact.
-# Push to merge/**: a quick test APK, not shrunk and without the release lint check. Bigger and slower.
+# Push to everyday or merge/**: signed APK as a downloadable artifact.
 # Push a v*-beta.* tag: the same build, published as a prerelease for the in-app updater.
 on:
   push:
@@ -65,9 +64,7 @@ jobs:
           NUVIO_RELEASE_KEY_PASSWORD: ${{ secrets.NUVIO_RELEASE_KEY_PASSWORD }}
           NUVIO_RELEASE_STORE_PASSWORD: ${{ secrets.NUVIO_RELEASE_STORE_PASSWORD }}
         run: |
-          quick=()
-          if [[ "$GITHUB_REF" == refs/heads/merge/* ]]; then quick=(-PquickBuild=true -x :app:lintVitalFullRelease); fi
-          ./gradlew :app:assembleFullRelease --build-cache --console=plain "${quick[@]}"
+          ./gradlew :app:assembleFullRelease --build-cache --console=plain
 
       - name: Check signature and version
         run: |
