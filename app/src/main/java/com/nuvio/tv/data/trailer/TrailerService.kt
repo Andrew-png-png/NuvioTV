@@ -638,5 +638,3 @@ private fun parsePublishedAtEpoch(value: String?): Long {
     if (value.isNullOrBlank()) return Long.MIN_VALUE
     return runCatching { Instant.parse(value).toEpochMilli() }.getOrDefault(Long.MIN_VALUE)
 }
-
-// temporary: measures a build with a saved cache
