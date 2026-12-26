@@ -1,6 +1,7 @@
 name: Nuvio+ APK
 
 # Push to everyday: signed APK as a downloadable artifact.
+# Push to merge/**: a quick test APK, not shrunk and without the release lint check. Bigger and slower.
 # Push a v*-beta.* tag: the same build, published as a prerelease for the in-app updater.
 on:
   push:
@@ -33,6 +34,9 @@ jobs:
           java-version: 17
 
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          # By default only the default branch (dev) saves a cache, and it never runs this workflow.
+          cache-read-only: false
 
       - name: Write signing key and local.properties
         env:
@@ -60,7 +64,10 @@ jobs:
           NUVIO_RELEASE_KEY_ALIAS: ${{ secrets.NUVIO_RELEASE_KEY_ALIAS }}
           NUVIO_RELEASE_KEY_PASSWORD: ${{ secrets.NUVIO_RELEASE_KEY_PASSWORD }}
           NUVIO_RELEASE_STORE_PASSWORD: ${{ secrets.NUVIO_RELEASE_STORE_PASSWORD }}
-        run: ./gradlew :app:assembleFullRelease --console=plain
+        run: |
+          quick=()
+          if [[ "$GITHUB_REF" == refs/heads/merge/* ]]; then quick=(-PquickBuild=true -x :app:lintVitalFullRelease); fi
+          ./gradlew :app:assembleFullRelease --build-cache --console=plain "${quick[@]}"
 
       - name: Check signature and version
         run: |
@@ -101,6 +108,9 @@ jobs:
           java-version: 17
 
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          # By default only the default branch (dev) saves a cache, and it never runs this workflow.
+          cache-read-only: false
 
       - name: Write local.properties
         run: |
@@ -113,7 +123,7 @@ jobs:
           PROPS
 
       - name: Unit tests
-        run: ./gradlew :app:testFullDebugUnitTest --continue --console=plain
+        run: ./gradlew :app:testFullDebugUnitTest --build-cache --continue --console=plain
 
       - name: Show failures
         if: failure()
