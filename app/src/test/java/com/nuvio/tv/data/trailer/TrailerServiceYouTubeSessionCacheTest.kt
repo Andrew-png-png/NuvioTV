@@ -1,6 +1,7 @@
 package com.nuvio.tv.data.trailer
 
 import android.util.Log
+import com.nuvio.tv.BuildConfig
 import com.nuvio.tv.core.tmdb.TmdbService
 import com.nuvio.tv.data.local.TmdbSettingsDataStore
 import com.nuvio.tv.data.remote.api.TmdbApi
@@ -86,6 +87,8 @@ class TrailerServiceYouTubeSessionCacheTest {
         assertNull(first)
         assertEquals("https://cdn.example/video-after-retry.mp4", second?.videoUrl)
         coVerify(exactly = 2) { extractor.extractPlaybackSource("https://www.youtube.com/watch?v=dQw4w9WgXcQ") }
-        coVerify(exactly = 1) { trailerApi.getTrailer(any(), any(), any()) }
+        // A build without a resolver server skips that call.
+        val resolverCalls = if (BuildConfig.TRAILER_API_URL.isBlank()) 0 else 1
+        coVerify(exactly = resolverCalls) { trailerApi.getTrailer(any(), any(), any()) }
     }
 }
